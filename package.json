@@ -1,0 +1,37 @@
+{
+  "name": "fde-engineering",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FDE 工程规范、共享组件与 Next.js 项目样板",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=26.0.0 <27",
+    "pnpm": "12.23.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @fde/starter dev",
+    "build": "pnpm --filter @fde/starter build",
+    "start": "pnpm --filter @fde/starter start",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "pnpm -r typecheck && tsc --project tests/tsconfig.json",
+    "test": "node --test apps/starter/src/features/reviews/domain.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium",
+    "check:repo": "node scripts/check-repository.mjs",
+    "verify": "pnpm check:repo && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "eslint-config-prettier": "10.2.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  },
+  "type": "module"
+}

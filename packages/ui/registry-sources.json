@@ -1,0 +1,108 @@
+[
+  {
+    "component": "badge",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/badge.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "0f988b37cf1c56e7ecc83b1dcf24c9af4e73ce4341da5caf2c9d9b07a551319b",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "button",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/button.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "4b8d7d848742727973c1b088af8d15f0b628272a1316f2d2fa344e73ddff9e9c",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "checkbox",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/checkbox.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "567b649e4cd68c05bfdc58ca00fa04aee38bca291cd6f16ed7776ec06ba3d6bd",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "dialog",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/dialog.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "0115e3a57aa55a978c5fed0d77f7e98edd694215aae3e569def3fff722ba9f26",
+    "modifications": [
+      "Workspace import aliases",
+      "Prettier formatting",
+      "Chinese accessible close label"
+    ]
+  },
+  {
+    "component": "dropdown-menu",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/dropdown-menu.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "235b1231cf71d94225eccd6c19117e7fa7b09cf256d23a199d63aee53265fd52",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "input",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/input.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "b1fffa12ba72ce30a291749012b47235eda110648b8106725ced22b5b31c8f1b",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "label",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/label.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "b03d6bc91da205758df87c5403d74bae4d742f1f4ac5ae0b94ad7a29ab6350ea",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "select",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/select.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "ca3189ea8101a04f144b6d0f0e7330841639bfa5f4d57e7cca0894d39b30817b",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "separator",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/separator.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "4242a9fe839cae9083acff1280b7cccfda10e97bbc83283aed12d2d12bebdc6a",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "sheet",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/sheet.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "bdf118300491675f05a9181af491217ba690929338aefd108437c2b07d25432f",
+    "modifications": [
+      "Workspace import aliases",
+      "Prettier formatting",
+      "Chinese accessible close label"
+    ]
+  },
+  {
+    "component": "skeleton",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/skeleton.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "1ed4d99f9d632d9697a054eefcd19932abd68cef7808407986f6e14da401edf7",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "table",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/table.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "35a45f90ee92883533c4c1029212d38bd263694e90ea54fbfaf66a099f7d3cc4",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "tabs",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/tabs.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "49320e6dcf56570753bb14ed3f5d66acf07d12e183c0e9024466995b25be5b1d",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  },
+  {
+    "component": "textarea",
+    "source": "https://ui.shadcn.com/r/styles/new-york-v4/textarea.json",
+    "retrievedAt": "2026-12-20",
+    "sourceSha256": "2367d3964326b19ca2355f872d08153c86932abd4b103b5fd02039a3f2cb8ae5",
+    "modifications": ["Workspace import aliases", "Prettier formatting"]
+  }
+]

@@ -1,0 +1,15 @@
+name: 缺陷报告
+description: 提供可复现的问题与预期
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 现象与预期
+      description: 包含影响范围、环境、复现步骤；截图请先去除敏感信息。
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: 验收方式
+      description: 如何判断问题已经修复？

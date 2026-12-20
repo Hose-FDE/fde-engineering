@@ -1,0 +1,20 @@
+name: 功能或规范提案
+description: 讨论需求、共享能力或规范例外
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 问题与目标
+      description: 具体场景、使用者与验收结果。
+    validations:
+      required: true
+  - type: textarea
+    id: reuse
+    attributes:
+      label: 现有能力与拟议方案
+      description: 已检查哪些共享组件？是否影响现有项目？
+  - type: textarea
+    id: scope
+    attributes:
+      label: 范围、风险与例外
+      description: 涉及兼容性、依赖、迁移或公司仓库接入时在此说明。

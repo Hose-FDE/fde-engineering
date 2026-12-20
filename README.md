@@ -1,0 +1,79 @@
+# FDE Engineering
+
+FDE 团队的工程规范、共享组件与可运行项目样板。首版已确定默认技术栈，以 GitHub 为协作基准；是否接入公司仓库，由具体项目决定。已有项目保留现状，按需渐进接入。
+
+## 本地启动
+
+环境：Node.js **26.13.1**、pnpm **12.23.0**（见 `.node-version` 和 `packageManager`）。安装相应版本后：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+浏览器访问 `http://127.0.0.1:3100`。默认进入审核记录页；还有组件状态目录与工程约定页。健康接口：`GET /api/health`。
+
+所有客户、人员、记录均为合成演示数据。编辑、新建记录保存到当前浏览器的 localStorage，可用“重置演示”恢复初始数据。不同浏览器不会共享数据。首版没有真实登录、业务后端、公司系统连接或生产数据存储。
+
+## 首版包含
+
+- 默认前端：Next.js + React + TypeScript strict + Tailwind CSS。
+- 共享 UI：14 个 shadcn/ui 基础控件，PageHeader、FilterBar、ChoiceSelect、StatusPill、DateTimeText、AsyncState 和 TanStack Table v8 DataTable。
+- 审核样板：搜索、状态与日期筛选、列排序 / 显隐 / 选择 / 调宽、分页、密度、详情抽屉、新建与编辑、表单校验和反馈状态。
+- 质量检查：仓库基础检查、Prettier、ESLint、类型、金额和筛选领域测试、生产构建、Playwright 交互测试。
+- GitHub：CI、PR 模板、Issue 模板、分支与评审约定。远端规则需仓库管理员实际配置。
+
+## 目录
+
+```text
+apps/starter/                  # 可运行 Next.js 样板
+  src/app/                     # 路由与页面薄层
+  src/components/              # 应用布局、组件演示
+  src/features/reviews/        # 业务类型、校验、数据与交互
+packages/ui/                   # 独立于业务和 Next 的共享 UI
+configs/typescript/            # 严格类型配置
+scripts/                       # 仓库检查
+tests/e2e/                     # 浏览器验收
+.github/                       # GitHub 工作流与协作模板
+docs/                          # 决策、规范、调研与接入说明
+public/branding/               # 合思横版 Logo 原图与左侧标识方形裁切
+```
+
+使用 `@fde/ui/components/button` 等子路径引入。共享层不读取业务接口和身份；项目通过 props 注入。基础源码归仓库维护，首版使用 workspace 依赖，尚未发布 npm 包或 Registry。
+
+## 检查与构建
+
+```sh
+pnpm format        # 修改后格式化
+pnpm verify        # 仓库、格式、Lint、类型、领域测试、生产构建
+
+# 首次安装浏览器；Linux CI 用 --with-deps 安装系统依赖
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" pnpm test:e2e:install
+PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" pnpm test:e2e
+```
+
+本机已安装 Chrome 时可用 `PLAYWRIGHT_CHANNEL=chrome pnpm test:e2e`，无需另外下载浏览器。CI 使用 Playwright 配套 Chromium。
+
+E2E 会启动 `pnpm start`，须先构建；3100 端口应空闲。截图和失败报告保存在被忽略的 `test-results/`、`playwright-report/`。`pnpm start` 使用最近一次生产构建。
+
+单独检查：`pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm check:repo`。CI 使用锁文件安装并执行完整检查。第三方组件的许可证和来源记录见 `packages/ui/THIRD_PARTY_LICENSES.md` 与 `registry-sources.json`。
+
+## 阅读顺序
+
+1. [已确认决策 / ADR](docs/03-首版决策与范围.md)
+2. [工程与组件规范](docs/04-工程与组件规范.md)
+3. [GitHub 协作与项目接入](docs/05-GitHub协作与项目接入.md)
+4. [首版验收与演进](docs/06-首版验收与演进.md)
+5. [参与开发](CONTRIBUTING.md) 与 [AI / 人工协作约定](AGENTS.md)
+
+历史依据：[项目盘点](docs/01-项目盘点与讨论稿.md)、[组件与开源项目调研](docs/02-组件体系与开源项目借鉴调研.md)。其中“待确认”和 GitHub / GitLab 并重的内容属于早期讨论，当前决定以 ADR 为准。
+
+## 新项目怎么用
+
+首版可以把本仓库作为项目起点，保留共享层和质量工具，在 `features/` 增加自己的业务；演示数据与审核模块可替换。首次交付前按项目接入清单补齐鉴权、后端权限、接口、配置、审计和部署。需要 Go 服务时，单独记录服务边界与适用检查，不强行重写已有后端。
+
+公司仓库地址、账号权限与同步方式由具体项目记录；公共规范不默认启用双向同步。当前交付为本地项目，尚未创建远端仓库或发布软件包。项目自身的开源 / 内部分发许可在发布前确定，上游 MIT 声明已单独保留。
+
+## 品牌资源
+
+`public/branding/hecai-logo-horizontal.jpg` 保留用户提供的 800 × 461 原图；`public/branding/hecai-logo-square.jpg` 是左侧图形的 232 × 232 裁切版，供侧栏图标等方形位置使用。页面引用时使用 `/branding/hecai-logo-horizontal.jpg` 或 `/branding/hecai-logo-square.jpg`。若公开发布仓库，先按公司品牌规范确认 Logo 的展示与分发方式。

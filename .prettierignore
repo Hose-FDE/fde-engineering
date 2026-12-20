@@ -1,0 +1,10 @@
+node_modules
+.cache
+.next
+dist
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+*.tsbuildinfo
+packages/ui/THIRD_PARTY_LICENSES.md

@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+engineStrict: true
+saveExact: true
+strictPeerDependencies: true
+storeDir: node_modules/.pnpm-store
+cacheDir: .cache/pnpm-cache
+
+onlyBuiltDependencies:
+  - sharp
+  - unrs-resolver
