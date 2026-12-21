@@ -8,6 +8,22 @@ import { cn } from "@fde/ui/lib/utils";
 
 export type ChoiceOption = { value: string; label: string; group?: string; keywords?: string };
 
+/** 按组名首次出现顺序归并选项，避免未排序数据产生重复分组标题。 */
+function groupOptions(options: ChoiceOption[]): ChoiceOption[] {
+  const ungrouped: ChoiceOption[] = [];
+  const groups = new Map<string, ChoiceOption[]>();
+  for (const option of options) {
+    if (!option.group) {
+      ungrouped.push(option);
+      continue;
+    }
+    const bucket = groups.get(option.group);
+    if (bucket) bucket.push(option);
+    else groups.set(option.group, [option]);
+  }
+  return [...ungrouped, ...Array.from(groups.values(), (items) => items).flat()];
+}
+
 /** 从工作台 ChoiceSelect 提炼的搜索、分组、键盘交互契约；不依赖具体业务数据。 */
 export function ChoiceSelect({
   options,
@@ -27,11 +43,17 @@ export function ChoiceSelect({
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const filtered = options.filter((item) =>
-    `${item.label} ${item.group ?? ""} ${item.keywords ?? ""}`
-      .toLocaleLowerCase()
-      .includes(query.trim().toLocaleLowerCase()),
+  const filtered = groupOptions(
+    options.filter((item) =>
+      `${item.label} ${item.group ?? ""} ${item.keywords ?? ""}`
+        .toLocaleLowerCase()
+        .includes(query.trim().toLocaleLowerCase()),
+    ),
   );
+  const moveActive = (next: number) => {
+    setActive(next);
+    document.getElementById(`${id}-option-${next}`)?.scrollIntoView({ block: "nearest" });
+  };
   const choose = (next: string) => {
     onValueChange(next);
     setOpen(false);
@@ -49,6 +71,7 @@ export function ChoiceSelect({
     >
       <Popover.Trigger asChild>
         <Button
+          type="button"
           variant="outline"
           className="min-w-48 justify-between font-normal"
           aria-label={label}
@@ -72,6 +95,7 @@ export function ChoiceSelect({
             <input
               ref={input}
               role="combobox"
+              aria-autocomplete="list"
               aria-label={`搜索${label}`}
               aria-expanded={open}
               aria-controls={`${id}-options`}
@@ -84,19 +108,21 @@ export function ChoiceSelect({
               placeholder="搜索选项…"
               className="w-full bg-transparent text-sm outline-none"
               onKeyDown={(event) => {
+                if (filtered.length === 0) return;
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  setActive((previous) =>
-                    Math.max(
-                      0,
-                      Math.min(
-                        filtered.length - 1,
-                        previous + (event.key === "ArrowDown" ? 1 : -1),
-                      ),
-                    ),
+                  const next = Math.max(
+                    0,
+                    Math.min(filtered.length - 1, active + (event.key === "ArrowDown" ? 1 : -1)),
                   );
-                }
-                if (event.key === "Enter" && filtered[active]) {
+                  moveActive(next);
+                } else if (event.key === "Home") {
+                  event.preventDefault();
+                  moveActive(0);
+                } else if (event.key === "End") {
+                  event.preventDefault();
+                  moveActive(filtered.length - 1);
+                } else if (event.key === "Enter" && filtered[active]) {
                   event.preventDefault();
                   choose(filtered[active].value);
                 }

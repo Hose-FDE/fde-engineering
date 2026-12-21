@@ -14,7 +14,6 @@ export default defineConfig([
       "@typescript-eslint/no-explicit-any": "error",
       "@typescript-eslint/consistent-type-imports": ["error", { prefer: "type-imports" }],
     },
-    settings: { next: { rootDir: "apps/starter/" } },
   },
   {
     files: ["packages/ui/**/*.{ts,tsx}"],

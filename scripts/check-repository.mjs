@@ -1,4 +1,4 @@
-import { readdir, lstat, access } from "node:fs/promises";
+import { readdir, readFile, lstat, access } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
@@ -75,6 +75,28 @@ for (const required of [
   } catch {
     violations.push(`缺少 ${required}`);
   }
+}
+try {
+  const rawSources = await readFile(path.join(root, "packages/ui/registry-sources.json"), "utf8");
+  const sources = JSON.parse(rawSources);
+  if (!Array.isArray(sources)) {
+    violations.push("packages/ui/registry-sources.json 应为数组");
+  } else {
+    for (const entry of sources) {
+      if (!entry || typeof entry.component !== "string") {
+        violations.push("packages/ui/registry-sources.json 存在缺少 component 字段的条目");
+        continue;
+      }
+      const componentPath = `packages/ui/src/components/${entry.component}.tsx`;
+      try {
+        await access(path.join(root, componentPath));
+      } catch {
+        violations.push(`registry-sources.json 引用了不存在的组件：${componentPath}`);
+      }
+    }
+  }
+} catch (error) {
+  violations.push(`读取 packages/ui/registry-sources.json 失败：${error.message}`);
 }
 if (violations.length) {
   console.error(violations.join("\n"));

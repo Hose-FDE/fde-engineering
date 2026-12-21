@@ -36,7 +36,7 @@ scripts/                       # 仓库检查
 tests/e2e/                     # 浏览器验收
 .github/                       # GitHub 工作流与协作模板
 docs/                          # 决策、规范、调研与接入说明
-public/branding/               # 合思横版 Logo 原图与左侧标识方形裁切
+public/branding/               # 合思横版 Logo 与方形裁切（位于 apps/starter/public/）
 ```
 
 使用 `@fde/ui/components/button` 等子路径引入。共享层不读取业务接口和身份；项目通过 props 注入。基础源码归仓库维护，首版使用 workspace 依赖，尚未发布 npm 包或 Registry。
@@ -76,4 +76,4 @@ E2E 会启动 `pnpm start`，须先构建；3100 端口应空闲。截图和失�
 
 ## 品牌资源
 
-`public/branding/hecai-logo-horizontal.jpg` 保留用户提供的 800 × 461 原图；`public/branding/hecai-logo-square.jpg` 是左侧图形的 232 × 232 裁切版，供侧栏图标等方形位置使用。页面引用时使用 `/branding/hecai-logo-horizontal.jpg` 或 `/branding/hecai-logo-square.jpg`。若公开发布仓库，先按公司品牌规范确认 Logo 的展示与分发方式。
+`apps/starter/public/branding/hecai-logo-horizontal.jpg` 保留用户提供的 800 × 461 原图；`apps/starter/public/branding/hecai-logo-square.jpg` 是左侧图形的 232 × 232 裁切版，供侧栏图标等方形位置使用。页面引用时使用 `/branding/hecai-logo-horizontal.jpg` 或 `/branding/hecai-logo-square.jpg`。若公开发布仓库，先按公司品牌规范确认 Logo 的展示与分发方式。

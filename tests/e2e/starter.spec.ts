@@ -16,17 +16,20 @@ test("列表搜索、状态组合与空状态恢复", async ({ page }) => {
 
 test("日期范围包含上海当天，倒置日期给出提示", async ({ page }) => {
   await page.goto("/reviews");
+  await expect(page.getByRole("row")).toHaveCount(7);
   await page.getByLabel("开始日期").fill("2026-12-20");
   await page.getByLabel("结束日期").fill("2026-12-20");
   await expect(page.getByRole("row")).toHaveCount(2);
   await page.getByLabel("开始日期").fill("2026-12-21");
-  await expect(page.getByRole("alert")).toHaveText("开始日期不能晚于结束日期。");
+  await expect(page.getByRole("region", { name: "审核记录列表" }).getByRole("alert")).toHaveText(
+    "开始日期不能晚于结束日期。",
+  );
 });
 
 test("表格分页、排序、选择与列显隐", async ({ page }) => {
   await page.goto("/reviews");
   await page.getByRole("button", { name: "下一页" }).click();
-  await expect(page.getByRole("button", { name: "查看 RV-202607 详情" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /查看 .*（RV-202607）详情/ })).toBeVisible();
   await page.getByRole("button", { name: "上一页" }).click();
   await page.getByRole("checkbox", { name: "选择本页全部记录" }).check();
   await expect(page.getByText(/已选择 6 条/)).toBeVisible();
@@ -40,7 +43,7 @@ test("表格分页、排序、选择与列显隐", async ({ page }) => {
     "aria-sort",
     "ascending",
   );
-  await expect(page.getByRole("button", { name: "查看 RV-202612 详情" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /查看 .*（RV-202612）详情/ })).toBeVisible();
   await page.getByRole("button", { name: "显示列" }).click();
   await page.getByRole("menuitemcheckbox", { name: "负责人" }).click();
   await page.keyboard.press("Escape");
@@ -49,7 +52,7 @@ test("表格分页、排序、选择与列显隐", async ({ page }) => {
 
 test("详情、编辑、刷新持久化和重置", async ({ page }) => {
   await page.goto("/reviews");
-  await page.getByRole("button", { name: "查看 RV-202601 详情" }).click();
+  await page.getByRole("button", { name: /查看 .*（RV-202601）详情/ }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByText("研发协作平台 · 二期交付", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -60,13 +63,15 @@ test("详情、编辑、刷新持久化和重置", async ({ page }) => {
   await editor.getByRole("button", { name: "保存记录" }).click();
   await expect(editor).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("button", { name: "查看 RV-202601 详情" })).toHaveText(
+  await expect(page.getByRole("button", { name: /查看 .*（RV-202601）详情/ })).toHaveText(
     "星河科技验收版",
   );
   await expect(page.getByRole("cell", { name: "¥1,234.56", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "重置演示" }).click();
   await page.getByRole("button", { name: "确认重置" }).click();
-  await expect(page.getByRole("button", { name: "查看 RV-202601 详情" })).toHaveText("星河科技");
+  await expect(page.getByRole("button", { name: /查看 .*（RV-202601）详情/ })).toHaveText(
+    "星河科技",
+  );
 });
 
 test("新建表单拒绝非法金额，正确保存后可搜索", async ({ page }) => {
@@ -164,7 +169,7 @@ test("桌面与移动页面可浏览，无运行错误和整体横向溢出", as
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/reviews");
-  await expect(page.getByRole("button", { name: "查看 RV-202601 详情" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /查看 .*（RV-202601）详情/ })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("reviews-desktop.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect

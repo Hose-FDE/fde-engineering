@@ -2,24 +2,20 @@
 
 import { useMemo, useState } from "react";
 import {
-  ArrowDownToLine,
   ArrowUpRight,
   CalendarDays,
-  CheckCheck,
-  CircleDollarSign,
-  ClipboardList,
-  Clock3,
   Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@fde/ui/components/button";
 import { Input } from "@fde/ui/components/input";
+import { Label } from "@fde/ui/components/label";
 import { PageHeader } from "@fde/ui/components/page-header";
 import { FilterBar } from "@fde/ui/components/filter-bar";
 import { DataTable } from "@fde/ui/components/data-table";
+import type { ColumnDef } from "@fde/ui/components/data-table";
 import { StatusPill } from "@fde/ui/components/status-pill";
 import { DateTimeText } from "@fde/ui/components/date-time-text";
 import { AsyncState } from "@fde/ui/components/async-state";
@@ -30,13 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@fde/ui/components/dialog";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@fde/ui/components/sheet";
 import {
   Select,
   SelectContent,
@@ -58,7 +47,10 @@ import {
 } from "./domain";
 import type { Review, ReviewFilters, ReviewInput } from "./domain";
 import { initialReviews } from "./fixtures";
+import { ReviewDetailSheet } from "./review-detail-sheet";
 import { ReviewForm } from "./review-form";
+import { ReviewMetrics } from "./review-metrics";
+import type { ReviewSummary } from "./review-metrics";
 
 type Editor = { mode: "new" } | { mode: "edit"; record: Review };
 type Preview = "data" | "loading" | "error" | "forbidden";
@@ -80,6 +72,20 @@ export function ReviewWorkbench() {
   const [resetOpen, setResetOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeError, setNoticeError] = useState(false);
+  const summary = useMemo<ReviewSummary>(() => {
+    const next: ReviewSummary = {
+      total: records.length,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      totalAmountCents: 0,
+    };
+    for (const item of records) {
+      next[item.status] += 1;
+      next.totalAmountCents += item.amountCents;
+    }
+    return next;
+  }, [records]);
   const visible = useMemo(() => filterReviews(records, filters), [records, filters]);
   const detail = records.find((record) => record.id === selected);
   const setFilter = <K extends keyof ReviewFilters>(key: K, value: ReviewFilters[K]) =>
@@ -108,8 +114,9 @@ export function ReviewWorkbench() {
             </span>
             <div className="min-w-0">
               <button
+                type="button"
                 className="block max-w-full truncate text-left font-medium hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                aria-label={`查看 ${row.original.id} 详情`}
+                aria-label={`查看 ${row.original.customer}（${row.original.id}）详情`}
                 onClick={() => setSelected(row.original.id)}
               >
                 {row.original.customer}
@@ -211,36 +218,6 @@ export function ReviewWorkbench() {
     setNoticeError(false);
     setNotice("记录已保存到当前浏览器。");
   };
-  const metrics = [
-    {
-      label: "全部审核记录",
-      value: String(records.length).padStart(2, "0"),
-      detail: "覆盖标准列表与编辑流程",
-      icon: ClipboardList,
-      color: "text-blue-600 bg-blue-50",
-    },
-    {
-      label: "待处理事项",
-      value: String(records.filter((item) => item.status === "pending").length).padStart(2, "0"),
-      detail: "等待负责人确认与审核",
-      icon: Clock3,
-      color: "text-amber-600 bg-amber-50",
-    },
-    {
-      label: "已通过记录",
-      value: String(records.filter((item) => item.status === "approved").length).padStart(2, "0"),
-      detail: "审核完成，可进入交付",
-      icon: CheckCheck,
-      color: "text-emerald-600 bg-emerald-50",
-    },
-    {
-      label: "审核金额合计",
-      value: formatAmount(records.reduce((sum, item) => sum + item.amountCents, 0)),
-      detail: "全量演示数据 · 人民币",
-      icon: CircleDollarSign,
-      color: "text-violet-600 bg-violet-50",
-    },
-  ];
   return (
     <>
       <PageHeader
@@ -260,27 +237,7 @@ export function ReviewWorkbench() {
           </>
         }
       />
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {metrics.map(({ label, value, detail: text, icon: Icon, color }) => (
-          <div key={label} className="rounded-xl border bg-white p-5 shadow-[0_2px_4px_#192d4b03]">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-muted-foreground">{label}</p>
-              <span className={cn("rounded-lg p-2", color)}>
-                <Icon className="size-4" />
-              </span>
-            </div>
-            <p
-              className={cn(
-                "mt-4 font-semibold tracking-tight tabular-nums",
-                label === "审核金额合计" ? "text-base sm:text-2xl" : "text-3xl",
-              )}
-            >
-              {value}
-            </p>
-            <p className="mt-2 text-[11px] text-muted-foreground">{text}</p>
-          </div>
-        ))}
-      </div>
+      <ReviewMetrics summary={summary} />
       <section
         className="overflow-hidden rounded-xl border bg-white shadow-[0_3px_8px_#192d4b03]"
         aria-label="审核记录列表"
@@ -294,6 +251,7 @@ export function ReviewWorkbench() {
           >
             {(["all", "pending", "approved", "rejected"] as const).map((status) => (
               <button
+                type="button"
                 key={status}
                 aria-pressed={filters.status === status}
                 onClick={() => setFilter("status", status)}
@@ -311,9 +269,7 @@ export function ReviewWorkbench() {
                     filters.status === status ? "bg-primary/8" : "bg-muted",
                   )}
                 >
-                  {status === "all"
-                    ? records.length
-                    : records.filter((item) => item.status === status).length}
+                  {status === "all" ? summary.total : summary[status]}
                 </span>
               </button>
             ))}
@@ -331,7 +287,7 @@ export function ReviewWorkbench() {
           }
         >
           <div className="relative w-full sm:w-64">
-            <Search className="absolute top-2.5 left-3 size-4 text-slate-400" />
+            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" />
             <Input
               aria-label="搜索审核记录"
               placeholder="搜索客户、事项、编号…"
@@ -342,23 +298,36 @@ export function ReviewWorkbench() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <CalendarDays className="ml-1 hidden size-4 text-slate-400 sm:block" />
+            <Label
+              htmlFor="review-filter-from"
+              className="text-xs font-normal text-muted-foreground"
+            >
+              开始日期
+            </Label>
             <Input
-              aria-label="开始日期"
+              id="review-filter-from"
               type="date"
-              className="w-[145px] text-xs"
+              className="w-[140px] text-xs"
               value={filters.from}
               onChange={(event) => setFilter("from", event.target.value)}
             />
-            <span className="text-slate-300">—</span>
+            <span className="text-slate-300" aria-hidden="true">
+              —
+            </span>
+            <Label htmlFor="review-filter-to" className="text-xs font-normal text-muted-foreground">
+              结束日期
+            </Label>
             <Input
-              aria-label="结束日期"
+              id="review-filter-to"
               type="date"
-              className="w-[145px] text-xs"
+              className="w-[140px] text-xs"
               value={filters.to}
               onChange={(event) => setFilter("to", event.target.value)}
             />
           </div>
+          {/* 与 initialReviews 合成数据的最新业务日（2026-12-20）保持一致，便于稳定演示与测试。 */}
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             onClick={() =>
@@ -367,7 +336,7 @@ export function ReviewWorkbench() {
           >
             示例近 7 天
           </Button>
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
+          <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
             清除
           </Button>
         </FilterBar>
@@ -454,7 +423,7 @@ export function ReviewWorkbench() {
           )}
         >
           {notice}
-          <button className="text-xs underline" onClick={() => setNotice("")}>
+          <button type="button" className="text-xs underline" onClick={() => setNotice("")}>
             关闭提示
           </button>
         </div>
@@ -480,73 +449,14 @@ export function ReviewWorkbench() {
           )}
         </DialogContent>
       </Dialog>
-      <Sheet
-        open={!!detail}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
+      <ReviewDetailSheet
+        record={detail}
+        onClose={() => setSelected(null)}
+        onEdit={(record) => {
+          setSelected(null);
+          setEditor({ mode: "edit", record });
         }}
-      >
-        <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-          <SheetHeader className="border-b p-6">
-            <p className="text-xs tracking-wider text-primary">RECORD DETAIL</p>
-            <SheetTitle className="text-xl">{detail?.customer}</SheetTitle>
-            <SheetDescription>{detail?.id} · 审核记录详情</SheetDescription>
-          </SheetHeader>
-          {detail && (
-            <div className="space-y-7 p-6">
-              <div className="flex items-center justify-between">
-                <StatusPill tone={statuses[detail.status].tone}>
-                  {statuses[detail.status].label}
-                </StatusPill>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSelected(null);
-                    setEditor({ mode: "edit", record: detail });
-                  }}
-                >
-                  编辑记录
-                </Button>
-              </div>
-              <div className="rounded-xl bg-muted p-5">
-                <p className="text-xs text-muted-foreground">审核金额</p>
-                <p className="mt-2 text-3xl font-semibold tabular-nums">
-                  {formatAmount(detail.amountCents)}
-                </p>
-              </div>
-              <dl className="space-y-5 text-sm">
-                {[
-                  ["审核事项", detail.subject],
-                  ["负责人", detail.owner],
-                  ["备注", detail.note || "暂无备注"],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="mb-1.5 text-xs text-muted-foreground">{label}</dt>
-                    <dd className="break-words leading-6">{value}</dd>
-                  </div>
-                ))}
-                <div>
-                  <dt className="mb-1.5 text-xs text-muted-foreground">创建时间 · 上海时区</dt>
-                  <dd>
-                    <DateTimeText value={detail.createdAt} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="mb-1.5 text-xs text-muted-foreground">最近更新</dt>
-                  <dd>
-                    <DateTimeText value={detail.updatedAt} />
-                  </dd>
-                </div>
-              </dl>
-              <div className="flex gap-2 rounded-lg border border-dashed p-3 text-xs leading-5 text-muted-foreground">
-                <ArrowDownToLine className="mt-0.5 size-4 shrink-0" />
-                生产项目请在服务端接入鉴权、权限、审计和数据持久化。
-              </div>
-            </div>
-          )}
-        </SheetContent>
-      </Sheet>
+      />
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent>
           <DialogHeader>

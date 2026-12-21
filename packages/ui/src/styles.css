@@ -24,6 +24,7 @@
   --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
+/* 首版仅定义浅色主题变量；shadcn 源码中保留的 dark:* 变体待暗色主题需求确定后再接入。 */
 :root {
   --background: #f6f8fb;
   --foreground: #1d293d;
@@ -62,4 +63,90 @@
 }
 .fde-data-table td {
   padding-block: var(--table-cell-padding);
+}
+
+/* 零依赖支持 shadcn/Radix 弹层使用的入场与离场动画类名。 */
+@keyframes fde-enter {
+  from {
+    opacity: var(--fde-enter-opacity, 1);
+    transform: translate3d(var(--fde-enter-translate-x, 0), var(--fde-enter-translate-y, 0), 0)
+      scale3d(var(--fde-enter-scale, 1), var(--fde-enter-scale, 1), 1);
+  }
+}
+
+@keyframes fde-exit {
+  to {
+    opacity: var(--fde-exit-opacity, 1);
+    transform: translate3d(var(--fde-exit-translate-x, 0), var(--fde-exit-translate-y, 0), 0)
+      scale3d(var(--fde-exit-scale, 1), var(--fde-exit-scale, 1), 1);
+  }
+}
+
+@utility animate-in {
+  animation-name: fde-enter;
+  animation-duration: var(--tw-duration, 150ms);
+  animation-timing-function: ease-out;
+  --fde-enter-opacity: initial;
+  --fde-enter-scale: initial;
+  --fde-enter-translate-x: initial;
+  --fde-enter-translate-y: initial;
+}
+
+@utility animate-out {
+  animation-name: fde-exit;
+  animation-duration: var(--tw-duration, 150ms);
+  animation-timing-function: ease-in;
+  --fde-exit-opacity: initial;
+  --fde-exit-scale: initial;
+  --fde-exit-translate-x: initial;
+  --fde-exit-translate-y: initial;
+}
+
+@utility fade-in-0 {
+  --fde-enter-opacity: 0;
+}
+@utility fade-out-0 {
+  --fde-exit-opacity: 0;
+}
+@utility zoom-in-95 {
+  --fde-enter-scale: 0.95;
+}
+@utility zoom-out-95 {
+  --fde-exit-scale: 0.95;
+}
+@utility slide-in-from-top-2 {
+  --fde-enter-translate-y: -0.5rem;
+}
+@utility slide-in-from-bottom-2 {
+  --fde-enter-translate-y: 0.5rem;
+}
+@utility slide-in-from-left-2 {
+  --fde-enter-translate-x: -0.5rem;
+}
+@utility slide-in-from-right-2 {
+  --fde-enter-translate-x: 0.5rem;
+}
+@utility slide-in-from-top {
+  --fde-enter-translate-y: -100%;
+}
+@utility slide-in-from-bottom {
+  --fde-enter-translate-y: 100%;
+}
+@utility slide-in-from-left {
+  --fde-enter-translate-x: -100%;
+}
+@utility slide-in-from-right {
+  --fde-enter-translate-x: 100%;
+}
+@utility slide-out-to-top {
+  --fde-exit-translate-y: -100%;
+}
+@utility slide-out-to-bottom {
+  --fde-exit-translate-y: 100%;
+}
+@utility slide-out-to-left {
+  --fde-exit-translate-x: -100%;
+}
+@utility slide-out-to-right {
+  --fde-exit-translate-x: 100%;
 }
