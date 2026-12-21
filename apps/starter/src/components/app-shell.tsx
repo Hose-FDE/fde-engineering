@@ -8,12 +8,10 @@ import {
   ArrowUpRight,
   BookOpen,
   Boxes,
-  ChevronDown,
   ChevronRight,
   GitBranch,
   ListChecks,
   Menu,
-  PanelLeftClose,
 } from "lucide-react";
 import { Button } from "@fde/ui/components/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@fde/ui/components/sheet";
@@ -85,6 +83,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const current = links.find((item) => item.href === path)?.label ?? "工作台";
   return (
     <div className="min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+      >
+        跳转到主内容
+      </a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r bg-white lg:flex">
         <div className="flex h-[76px] items-center border-b px-5">
           <Brand />
@@ -97,7 +101,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <p className="text-xs font-semibold">FDE 工程样板</p>
             <p className="mt-0.5 text-[10px] text-slate-400">DEFAULT WORKSPACE</p>
           </div>
-          <ChevronDown className="size-3.5 text-slate-400" aria-hidden="true" />
         </div>
         <Navigation />
         <div className="mt-auto p-4">
@@ -131,7 +134,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Navigation onNavigate={() => setOpen(false)} />
               </SheetContent>
             </Sheet>
-            <PanelLeftClose className="hidden size-4 text-slate-400 lg:block" aria-hidden="true" />
             <span className="hidden sm:inline">工作空间</span>
             <ChevronRight className="hidden size-3 sm:inline" />
             <span className="font-medium text-foreground">{current}</span>
@@ -153,7 +155,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
           </div>
         </header>
-        <main className="page-enter mx-auto max-w-[1600px] space-y-7 px-4 py-7 sm:px-8 sm:py-9">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="page-enter mx-auto max-w-[1600px] space-y-7 px-4 py-7 outline-none sm:px-8 sm:py-9"
+        >
           {children}
           <footer className="flex flex-wrap justify-between gap-2 pt-2 text-[11px] text-slate-400">
             <span>FDE Engineering Starter</span>

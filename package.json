@@ -16,7 +16,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm -r typecheck && tsc --project tests/tsconfig.json",
-    "test": "node --test apps/starter/src/features/reviews/domain.test.ts",
+    "test": "node --test \"apps/*/src/**/*.test.ts\" \"packages/*/src/**/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
     "check:repo": "node scripts/check-repository.mjs",

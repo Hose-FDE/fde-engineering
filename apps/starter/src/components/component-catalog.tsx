@@ -11,6 +11,7 @@ import { Input } from "@fde/ui/components/input";
 import { Label } from "@fde/ui/components/label";
 import { ChoiceSelect } from "@fde/ui/components/choice-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fde/ui/components/tabs";
+import { formatAmount } from "@/features/reviews/domain";
 
 const options = [
   { value: "lin", label: "林知远", group: "交付一组", keywords: "lin" },
@@ -94,7 +95,7 @@ export function ComponentCatalog() {
             </div>
             <div className="flex justify-between py-4">
               <dt className="text-muted-foreground">金额 · 123456 分</dt>
-              <dd className="font-medium tabular-nums">¥1,234.56</dd>
+              <dd className="font-medium tabular-nums">{formatAmount(123456)}</dd>
             </div>
             <div className="flex justify-between py-4">
               <dt className="text-muted-foreground">尺寸与密度</dt>

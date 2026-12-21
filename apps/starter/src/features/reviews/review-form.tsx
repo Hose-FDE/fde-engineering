@@ -56,11 +56,14 @@ export function ReviewForm({
         const result = reviewInputSchema.safeParse(values);
         if (!result.success) {
           const next: Partial<Record<keyof ReviewInput, string>> = {};
+          let firstInvalid: keyof ReviewInput | undefined;
           for (const issue of result.error.issues) {
             const key = issue.path[0] as keyof ReviewInput;
+            firstInvalid ??= key;
             next[key] ??= issue.message;
           }
           setErrors(next);
+          if (firstInvalid) document.getElementById(`review-${firstInvalid}`)?.focus();
           return;
         }
         setErrors({});

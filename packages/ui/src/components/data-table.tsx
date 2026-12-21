@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,6 +23,7 @@ import type {
   SortingState,
   VisibilityState,
 } from "@tanstack/react-table";
+export type { ColumnDef };
 import { Button } from "@fde/ui/components/button";
 import { Checkbox } from "@fde/ui/components/checkbox";
 import {
@@ -44,28 +45,39 @@ import {
 import { AsyncState } from "@fde/ui/components/async-state";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
 
+const DEFAULT_MIN_COLUMN_SIZE = 100;
+const DEFAULT_MAX_COLUMN_SIZE = 600;
 const defaultSizes: ColumnSizingState = {};
 function parseSizes(raw: string): ColumnSizingState {
   const candidate: unknown = JSON.parse(raw);
   if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return {};
   return Object.fromEntries(
     Object.entries(candidate).filter(
-      ([, value]) => typeof value === "number" && value >= 72 && value <= 600,
+      ([, value]) =>
+        typeof value === "number" &&
+        value >= DEFAULT_MIN_COLUMN_SIZE &&
+        value <= DEFAULT_MAX_COLUMN_SIZE,
     ),
   );
 }
 
+/**
+ * 通用本地数据表格（TanStack Table v8）。
+ * 注意：筛选/分页在客户端执行；若接入批量操作，请留意筛选变化时 rowSelection 仍可能保留隐藏行 ID。
+ */
 export function DataTable<T>({
   data,
   columns,
   getRowId,
   storageKey,
+  pageSize = 6,
   onClearFilters,
 }: {
   data: T[];
   columns: ColumnDef<T>[];
   getRowId: (row: T) => string;
   storageKey: string;
+  pageSize?: number;
   onClearFilters?: () => void;
 }) {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -73,11 +85,8 @@ export function DataTable<T>({
   const [selection, setSelection] = useState({});
   const [sizes, setSizes] = useStoredValue(storageKey, defaultSizes, parseSizes);
   const [preferenceError, setPreferenceError] = useState(false);
-  // TanStack Table v8 返回的实例含有可变方法，不能交给 React Compiler 自动记忆化。
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data,
-    columns: [
+  const tableColumns = useMemo<ColumnDef<T>[]>(
+    () => [
       {
         id: "selection",
         size: 44,
@@ -106,8 +115,19 @@ export function DataTable<T>({
       },
       ...columns,
     ],
+    [columns],
+  );
+  // TanStack Table v8 返回的实例含有可变方法，不能交给 React Compiler 自动记忆化。
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    data,
+    columns: tableColumns,
     getRowId,
-    defaultColumn: { minSize: 100, maxSize: 600, size: 180 },
+    defaultColumn: {
+      minSize: DEFAULT_MIN_COLUMN_SIZE,
+      maxSize: DEFAULT_MAX_COLUMN_SIZE,
+      size: 180,
+    },
     state: { sorting, columnVisibility: visibility, rowSelection: selection, columnSizing: sizes },
     onSortingChange: setSorting,
     onColumnVisibilityChange: setVisibility,
@@ -124,7 +144,7 @@ export function DataTable<T>({
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    initialState: { pagination: { pageSize: 6 } },
+    initialState: { pagination: { pageSize } },
   });
   return (
     <div>
@@ -135,7 +155,7 @@ export function DataTable<T>({
             ` · 已选择 ${table.getFilteredSelectedRowModel().rows.length} 条`}
         </p>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => table.resetColumnSizing()}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => table.resetColumnSizing()}>
             <RotateCcw className="size-3.5" />
             重置列宽
           </Button>
@@ -195,6 +215,7 @@ export function DataTable<T>({
               >
                 {header.column.getCanSort() ? (
                   <button
+                    type="button"
                     className="flex items-center gap-1.5 rounded focus-visible:outline-2 focus-visible:outline-ring"
                     onClick={header.column.getToggleSortingHandler()}
                   >
@@ -210,34 +231,46 @@ export function DataTable<T>({
                 ) : (
                   flexRender(header.column.columnDef.header, header.getContext())
                 )}
-                {header.column.getCanResize() && (
-                  <div
-                    role="separator"
-                    aria-orientation="vertical"
-                    aria-label={`调整${String(header.column.columnDef.header)}列宽`}
-                    aria-valuenow={header.getSize()}
-                    aria-valuemin={header.column.columnDef.minSize ?? 100}
-                    aria-valuemax={600}
-                    tabIndex={0}
-                    onMouseDown={header.getResizeHandler()}
-                    onTouchStart={header.getResizeHandler()}
-                    onDoubleClick={() => header.column.resetSize()}
-                    onKeyDown={(event) => {
-                      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                        event.preventDefault();
-                        const width = Math.max(
-                          100,
-                          Math.min(600, header.getSize() + (event.key === "ArrowRight" ? 16 : -16)),
-                        );
-                        table.setColumnSizing((previous) => ({
-                          ...previous,
-                          [header.column.id]: width,
-                        }));
-                      } else if (event.key === "Home") header.column.resetSize();
-                    }}
-                    className="absolute inset-y-2 right-0 w-1.5 cursor-col-resize touch-none rounded hover:bg-primary/30 focus:bg-primary/40 focus:outline-none"
-                  />
-                )}
+                {header.column.getCanResize() &&
+                  (() => {
+                    const columnLabel =
+                      typeof header.column.columnDef.header === "string"
+                        ? header.column.columnDef.header
+                        : header.column.id;
+                    const minSize = header.column.columnDef.minSize ?? DEFAULT_MIN_COLUMN_SIZE;
+                    const maxSize = header.column.columnDef.maxSize ?? DEFAULT_MAX_COLUMN_SIZE;
+                    return (
+                      <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`调整${columnLabel}列宽`}
+                        aria-valuenow={header.getSize()}
+                        aria-valuemin={minSize}
+                        aria-valuemax={maxSize}
+                        tabIndex={0}
+                        onMouseDown={header.getResizeHandler()}
+                        onTouchStart={header.getResizeHandler()}
+                        onDoubleClick={() => header.column.resetSize()}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                            event.preventDefault();
+                            const width = Math.max(
+                              minSize,
+                              Math.min(
+                                maxSize,
+                                header.getSize() + (event.key === "ArrowRight" ? 16 : -16),
+                              ),
+                            );
+                            table.setColumnSizing((previous) => ({
+                              ...previous,
+                              [header.column.id]: width,
+                            }));
+                          } else if (event.key === "Home") header.column.resetSize();
+                        }}
+                        className="absolute inset-y-2 right-0 w-1.5 cursor-col-resize touch-none rounded hover:bg-primary/30 focus:bg-primary/40 focus:outline-none"
+                      />
+                    );
+                  })()}
               </TableHead>
             ))}
           </TableRow>
@@ -261,7 +294,7 @@ export function DataTable<T>({
       {data.length === 0 && <AsyncState state="empty" onRetry={onClearFilters} />}
       <div className="flex items-center justify-between gap-3 border-t px-4 py-3 text-xs text-muted-foreground">
         <span>
-          每页 6 条 · 第 {table.getState().pagination.pageIndex + 1} /{" "}
+          每页 {pageSize} 条 · 第 {table.getState().pagination.pageIndex + 1} /{" "}
           {Math.max(1, table.getPageCount())} 页
         </span>
         <div className="flex gap-2">
