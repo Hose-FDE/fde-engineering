@@ -4,25 +4,11 @@ import { useId, useRef, useState } from "react";
 import { Popover } from "radix-ui";
 import { Check, ChevronsUpDown, Search } from "lucide-react";
 import { Button } from "@fde/ui/components/button";
+import { filterChoiceOptions } from "@fde/ui/lib/choice-options";
+import type { ChoiceOption } from "@fde/ui/lib/choice-options";
 import { cn } from "@fde/ui/lib/utils";
 
-export type ChoiceOption = { value: string; label: string; group?: string; keywords?: string };
-
-/** 按组名首次出现顺序归并选项，避免未排序数据产生重复分组标题。 */
-function groupOptions(options: ChoiceOption[]): ChoiceOption[] {
-  const ungrouped: ChoiceOption[] = [];
-  const groups = new Map<string, ChoiceOption[]>();
-  for (const option of options) {
-    if (!option.group) {
-      ungrouped.push(option);
-      continue;
-    }
-    const bucket = groups.get(option.group);
-    if (bucket) bucket.push(option);
-    else groups.set(option.group, [option]);
-  }
-  return [...ungrouped, ...Array.from(groups.values(), (items) => items).flat()];
-}
+export type { ChoiceOption };
 
 /** 从工作台 ChoiceSelect 提炼的搜索、分组、键盘交互契约；不依赖具体业务数据。 */
 export function ChoiceSelect({
@@ -43,13 +29,7 @@ export function ChoiceSelect({
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const filtered = groupOptions(
-    options.filter((item) =>
-      `${item.label} ${item.group ?? ""} ${item.keywords ?? ""}`
-        .toLocaleLowerCase()
-        .includes(query.trim().toLocaleLowerCase()),
-    ),
-  );
+  const filtered = filterChoiceOptions(options, query);
   const moveActive = (next: number) => {
     setActive(next);
     document.getElementById(`${id}-option-${next}`)?.scrollIntoView({ block: "nearest" });

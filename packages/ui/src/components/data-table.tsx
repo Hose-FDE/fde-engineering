@@ -43,23 +43,16 @@ import {
   TableRow,
 } from "@fde/ui/components/table";
 import { AsyncState } from "@fde/ui/components/async-state";
+import {
+  clampColumnSize,
+  DEFAULT_MAX_COLUMN_SIZE,
+  DEFAULT_MIN_COLUMN_SIZE,
+  parseColumnSizes,
+} from "@fde/ui/lib/column-sizing";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
 
-const DEFAULT_MIN_COLUMN_SIZE = 100;
-const DEFAULT_MAX_COLUMN_SIZE = 600;
 const defaultSizes: ColumnSizingState = {};
-function parseSizes(raw: string): ColumnSizingState {
-  const candidate: unknown = JSON.parse(raw);
-  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return {};
-  return Object.fromEntries(
-    Object.entries(candidate).filter(
-      ([, value]) =>
-        typeof value === "number" &&
-        value >= DEFAULT_MIN_COLUMN_SIZE &&
-        value <= DEFAULT_MAX_COLUMN_SIZE,
-    ),
-  );
-}
+const parseSizes = (raw: string): ColumnSizingState => parseColumnSizes(raw);
 
 /**
  * 通用本地数据表格（TanStack Table v8）。
@@ -254,12 +247,10 @@ export function DataTable<T>({
                         onKeyDown={(event) => {
                           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
                             event.preventDefault();
-                            const width = Math.max(
+                            const width = clampColumnSize(
+                              header.getSize() + (event.key === "ArrowRight" ? 16 : -16),
                               minSize,
-                              Math.min(
-                                maxSize,
-                                header.getSize() + (event.key === "ArrowRight" ? 16 : -16),
-                              ),
+                              maxSize,
                             );
                             table.setColumnSizing((previous) => ({
                               ...previous,

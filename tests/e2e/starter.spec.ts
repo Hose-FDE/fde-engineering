@@ -170,6 +170,13 @@ test("桌面与移动页面可浏览，无运行错误和整体横向溢出", as
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/reviews");
   await expect(page.getByRole("button", { name: /查看 .*（RV-202601）详情/ })).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .getByAltText("合思标识")
+        .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
+    )
+    .toBe(true);
   await page.screenshot({ path: testInfo.outputPath("reviews-desktop.png"), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
@@ -198,4 +205,7 @@ test("健康接口成功信封和请求追踪头一致", async ({ request }) => 
   expect(body.requestId).toBeTruthy();
   expect(response.headers()["x-request-id"]).toBe(body.requestId);
   expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response.headers()["x-frame-options"]).toBe("DENY");
+  expect(response.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
 });
