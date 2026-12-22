@@ -1,0 +1,56 @@
+#!/bin/sh
+# Cross-platform commit-msg hook:
+# Enforces Conventional Commits with a Simplified Chinese description.
+# Terminal output uses English ASCII to avoid Windows codepage garbling.
+
+msg_file="$1"
+
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+    echo "[commit-msg] ERROR: commit message file not provided or not found."
+    exit 1
+fi
+
+first_line=$(grep -v '^[[:space:]]*#' "$msg_file" 2>/dev/null | grep -v '^[[:space:]]*$' 2>/dev/null | head -n 1)
+
+if [ -z "$first_line" ]; then
+    exit 0
+fi
+
+case "$first_line" in
+    Merge\ *|Revert\ *|fixup\!*|squash\!*)
+        exit 0
+        ;;
+esac
+
+node -e '
+const line = process.argv[1];
+const pattern = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|infra)(\([a-z0-9_.-]+\))?: (.{2,})$/;
+const match = pattern.exec(line);
+const hasChinese = match && /[\u4e00-\u9fff]/.test(match[3]);
+if (!match || !hasChinese) {
+  console.error("");
+  console.error("======================================================================");
+  console.error("[commit-msg] BLOCKED: invalid commit title.");
+  console.error("======================================================================");
+  console.error("Current title:");
+  console.error("  " + line);
+  console.error("");
+  console.error("Required format:");
+  console.error("  <type>(<scope>): <Simplified Chinese description>");
+  console.error("  or <type>: <Simplified Chinese description>");
+  console.error("");
+  console.error("Allowed types:");
+  console.error("  feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, infra");
+  console.error("");
+  console.error("Description must contain at least one Simplified Chinese character.");
+  console.error("Examples:");
+  console.error("  infra: 引入本地 Git Hooks 与文档同步校验");
+  console.error("  fix(ui): 修复列宽键盘调整下限不一致问题");
+  console.error("");
+  console.error("How to fix:");
+  console.error("  git commit --amend -F .drafts/commit-msg.md");
+  console.error("======================================================================");
+  console.error("");
+  process.exit(1);
+}
+' "$first_line"

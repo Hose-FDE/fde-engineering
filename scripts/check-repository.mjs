@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
 
+// 仓库基础与跨平台合规检查；终端输出统一使用英文 ASCII，避免 Windows 代码页乱码。
 const root = process.cwd();
 const run = promisify(execFile);
 const ignored = new Set([
@@ -16,8 +17,22 @@ const ignored = new Set([
   "playwright-report",
   ".drafts",
 ]);
+const windowsIllegalChars = /[:*?"<>|]/;
+const windowsReservedName = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+const markdownLinkPattern = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+
 const violations = [];
 const candidates = new Set();
+
+async function exists(targetPath) {
+  try {
+    await access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function walk(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (ignored.has(entry.name) || entry.name === ".DS_Store") continue;
@@ -26,10 +41,11 @@ async function walk(directory) {
     const filename = path.join(directory, entry.name);
     if (entry.isDirectory()) await walk(filename);
     else if (entry.isSymbolicLink())
-      violations.push(`${path.relative(root, filename)}: 源码目录不接受符号链接`);
+      violations.push(`${path.relative(root, filename)}: symlinks are not allowed`);
     else candidates.add(path.relative(root, filename));
   }
 }
+
 let gitAvailable = false;
 try {
   const top = await run("git", ["rev-parse", "--show-toplevel"], { cwd: root });
@@ -46,62 +62,116 @@ try {
   /* 下载源码压缩包后也可检查，Git 初始化前忽略常见本地文件。 */
 }
 if (!gitAvailable) await walk(root);
+
+// 1. 根目录非隐藏目录名必须全小写（仅小写字母、数字、连字符）
+for (const entry of await readdir(root, { withFileTypes: true })) {
+  if (!entry.isDirectory() || entry.name.startsWith(".") || entry.name === "node_modules") continue;
+  if (!/^[a-z0-9-]+$/.test(entry.name)) {
+    violations.push(`${entry.name}/: root directory names must be lowercase [a-z0-9-]+`);
+  }
+}
+
+// 2. 文件安全、大小与 Windows 文件名合规性检查
+const markdownFiles = [];
 for (const relative of candidates) {
   const basename = path.basename(relative);
   if (
     (/^\.env(?:\.|$)/.test(basename) && !basename.endsWith(".example")) ||
     /\.(pem|key|p12|pfx)$/i.test(basename)
   )
-    violations.push(`${relative}: 凭据与本地环境文件不能提交`);
+    violations.push(`${relative}: credentials and local env files must not be committed`);
   if (["package-lock.json", "yarn.lock", "bun.lock", "bun.lockb"].includes(basename))
-    violations.push(`${relative}: 默认项目统一使用 pnpm-lock.yaml`);
+    violations.push(`${relative}: use pnpm-lock.yaml only`);
+  if (windowsIllegalChars.test(basename))
+    violations.push(`${relative}: filename contains Windows illegal characters (: * ? " < > |)`);
+  const baseNoExt = basename.replace(/\.[^.]*$/, "");
+  if (windowsReservedName.test(baseNoExt))
+    violations.push(`${relative}: filename uses a reserved Windows device name`);
+  if (relative.endsWith(".md") && !relative.startsWith("packages/ui/THIRD_PARTY_LICENSES")) {
+    markdownFiles.push(relative);
+  }
   try {
     const info = await lstat(path.join(root, relative));
-    if (info.isSymbolicLink()) violations.push(`${relative}: 源码目录不接受符号链接`);
+    if (info.isSymbolicLink()) violations.push(`${relative}: symlinks are not allowed`);
     if (info.size > 2 * 1024 * 1024)
-      violations.push(`${relative}: 超过 2 MiB，请使用外部资产或说明规范例外`);
+      violations.push(`${relative}: exceeds 2 MiB; move to external storage or document exception`);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
 }
+
+// 3. 必备协作与工程文件检查
 for (const required of [
   "pnpm-lock.yaml",
   "AGENTS.md",
+  ".mailmap",
+  ".githooks/pre-commit",
+  ".githooks/commit-msg",
+  ".githooks/pre-push",
+  ".agents/rules/collaboration.md",
+  ".agents/rules/documentation-sync.md",
+  ".agents/skills/repo-gh/SKILL.md",
   ".github/workflows/ci.yml",
+  ".github/workflows/ci-docs.yml",
   ".github/pull_request_template.md",
 ]) {
-  try {
-    await access(path.join(root, required));
-  } catch {
-    violations.push(`缺少 ${required}`);
+  if (!(await exists(path.join(root, required)))) {
+    violations.push(`missing required file: ${required}`);
   }
 }
+
+// 4. shadcn 来源清单与组件文件一致性检查
 try {
   const rawSources = await readFile(path.join(root, "packages/ui/registry-sources.json"), "utf8");
   const sources = JSON.parse(rawSources);
   if (!Array.isArray(sources)) {
-    violations.push("packages/ui/registry-sources.json 应为数组");
+    violations.push("packages/ui/registry-sources.json must be an array");
   } else {
     for (const entry of sources) {
       if (!entry || typeof entry.component !== "string") {
-        violations.push("packages/ui/registry-sources.json 存在缺少 component 字段的条目");
+        violations.push("packages/ui/registry-sources.json contains an entry without component");
         continue;
       }
       const componentPath = `packages/ui/src/components/${entry.component}.tsx`;
-      try {
-        await access(path.join(root, componentPath));
-      } catch {
-        violations.push(`registry-sources.json 引用了不存在的组件：${componentPath}`);
+      if (!(await exists(path.join(root, componentPath)))) {
+        violations.push(`registry-sources.json references missing component: ${componentPath}`);
       }
     }
   }
 } catch (error) {
-  violations.push(`读取 packages/ui/registry-sources.json 失败：${error.message}`);
+  violations.push(`failed to read packages/ui/registry-sources.json: ${error.message}`);
 }
+
+// 5. Markdown 仓内相对链接检查（跳过外链、锚点与代码块）
+for (const mdFile of markdownFiles) {
+  const raw = await readFile(path.join(root, mdFile), "utf8").catch((error) => {
+    if (error.code === "ENOENT") return "";
+    throw error;
+  });
+  const withoutCodeBlocks = raw.replace(/```[\s\S]*?```/g, "");
+  for (const match of withoutCodeBlocks.matchAll(markdownLinkPattern)) {
+    const target = match[1];
+    if (
+      !target ||
+      target.startsWith("#") ||
+      /^(https?:|mailto:|file:|data:)/i.test(target) ||
+      target.includes("<")
+    ) {
+      continue;
+    }
+    const cleanTarget = target.split("#")[0].split("?")[0];
+    if (!cleanTarget) continue;
+    const resolved = path.resolve(path.dirname(path.join(root, mdFile)), cleanTarget);
+    if (!(await exists(resolved))) {
+      violations.push(`${mdFile}: broken relative link -> ${target}`);
+    }
+  }
+}
+
 if (violations.length) {
   console.error(violations.join("\n"));
   process.exitCode = 1;
-} else
-  console.log(
-    `仓库基础检查通过（${gitAvailable ? "Git 文件清单" : "源码目录，未初始化 Git"}）；不替代专业密钥扫描。`,
-  );
+} else {
+  const mode = gitAvailable ? "git file list" : "source directory without git";
+  console.log(`[check-repo] OK (${mode}); does not replace dedicated secret scanning.`);
+}

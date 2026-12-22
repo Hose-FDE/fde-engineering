@@ -21,7 +21,7 @@ pnpm dev
 - 共享 UI：14 个 shadcn/ui 基础控件，PageHeader、FilterBar、ChoiceSelect、StatusPill、DateTimeText、AsyncState 和 TanStack Table v8 DataTable。
 - 审核样板：搜索、状态与日期筛选、列排序 / 显隐 / 选择 / 调宽、分页、密度、详情抽屉、新建与编辑、表单校验和反馈状态。
 - 质量检查：仓库基础检查、Prettier、ESLint、类型、金额和筛选领域测试、生产构建、Playwright 交互测试。
-- GitHub：CI、PR 模板、Issue 模板、分支与评审约定。远端规则需仓库管理员实际配置。
+- GitHub：CI（代码全量检查 + 纯文档轻量校验）、PR 模板（含文档同步检查）、Issue 模板、`.githooks/` 本地守卫、`.agents/` 协作规则与 `pnpm pr:check` / `pr:create`。远端规则需仓库管理员实际配置。
 
 ## 目录
 

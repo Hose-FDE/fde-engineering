@@ -1,0 +1,96 @@
+#!/bin/sh
+# Cross-platform pre-commit hook:
+# 1. Block direct commits to main/master
+# 2. Enforce lowercase branch names (Windows/macOS case-insensitivity safety)
+# 3. Block staged files larger than 2 MiB
+# 4. Block Windows illegal characters and reserved device names in filenames
+# Terminal output uses English ASCII to avoid Windows codepage garbling.
+
+current_branch=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null)
+
+if [ "$current_branch" = "main" ] || [ "$current_branch" = "master" ]; then
+    echo ""
+    echo "======================================================================"
+    echo "[pre-commit] BLOCKED: direct commits to protected branch '$current_branch'."
+    echo "======================================================================"
+    echo "Team rules:"
+    echo "  1. main/master is protected. Do not commit directly on it."
+    echo "  2. Develop on a lowercase branch (feat/*, fix/*, docs/*, infra/*)."
+    echo "  3. Merge through a GitHub Pull Request after CI passes."
+    echo ""
+    echo "How to fix:"
+    echo "  git checkout -b feat/your-feature-name"
+    echo "  Then run git commit again."
+    echo "======================================================================"
+    echo ""
+    exit 1
+fi
+
+if [ "$current_branch" != "HEAD" ] && echo "$current_branch" | grep -q '[A-Z]'; then
+    lowercase_branch=$(echo "$current_branch" | tr '[:upper:]' '[:lower:]')
+    echo ""
+    echo "======================================================================"
+    echo "[pre-commit] BLOCKED: branch names must be lowercase."
+    echo "======================================================================"
+    echo "Current branch: $current_branch"
+    echo "How to fix:"
+    echo "  git branch -m $lowercase_branch"
+    echo "======================================================================"
+    echo ""
+    exit 1
+fi
+
+MAX_FILE_SIZE=2097152  # 2 MiB
+
+# Use -z so non-ASCII (Chinese) paths are not quoted/escaped by Git.
+staged_files=$(git diff --cached --name-only -z --diff-filter=ACMR | tr '\0' '\n')
+
+if [ -n "$staged_files" ]; then
+    OLD_IFS="$IFS"
+    IFS='
+'
+    for file in $staged_files; do
+        if [ -f "$file" ]; then
+            file_size=$(wc -c < "$file" 2>/dev/null | tr -d ' ')
+            if [ -n "$file_size" ] && [ "$file_size" -gt "$MAX_FILE_SIZE" ]; then
+                echo ""
+                echo "======================================================================"
+                echo "[pre-commit] BLOCKED: staged file exceeds the 2 MiB limit."
+                echo "======================================================================"
+                echo "File: $file ($file_size bytes > $MAX_FILE_SIZE bytes)"
+                echo "Move large assets to external storage or GitHub Releases."
+                echo "======================================================================"
+                echo ""
+                IFS="$OLD_IFS"
+                exit 1
+            fi
+        fi
+
+        filename=$(basename "$file")
+        case "$filename" in
+            *[\:\*\?\"\<\>\|]*)
+                echo ""
+                echo "[pre-commit] BLOCKED: filename contains Windows illegal characters: $file"
+                echo "Forbidden characters: : * ? \" < > |"
+                echo ""
+                IFS="$OLD_IFS"
+                exit 1
+                ;;
+        esac
+
+        base_no_ext=$(echo "$filename" | sed -E 's/\.[^.]*$//' | tr '[:upper:]' '[:lower:]')
+        case "$base_no_ext" in
+            con|prn|aux|nul|com[1-9]|lpt[1-9])
+                echo ""
+                echo "[pre-commit] BLOCKED: filename uses a reserved Windows device name: $file"
+                echo "Reserved names: CON, PRN, AUX, NUL, COM1-9, LPT1-9"
+                echo ""
+                IFS="$OLD_IFS"
+                exit 1
+                ;;
+        esac
+    done
+    IFS="$OLD_IFS"
+fi
+
+exit 0

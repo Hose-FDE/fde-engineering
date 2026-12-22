@@ -4,11 +4,11 @@
 
 默认以 GitHub 为主仓库，main 保持可构建，短分支通过 PR 合并。公司代码平台是否接入、是否镜像、哪个方向同步，由项目单独记录。不要默认双向同步，避免分支与权限冲突。
 
-分支 `feat/<topic>` / `fix/<topic>` / `docs/<topic>`；提交与 PR 标题采用 Conventional Commits 风格。推荐一名非作者评审，检查 CI、行为验证、依赖 / 许可变化和公共影响后 squash merge。首版尚未强制校验提交格式，也未设置真实维护人。
+分支一律全小写（`feat/<topic>` / `fix/<topic>` / `docs/<topic>` / `infra/<topic>`）；提交与 PR 标题采用 Conventional Commits 并使用**简体中文描述**。本地 `.githooks/` 强制拦截直提/直推 `main`、大写分支名、超大文件（> 2 MiB）、Windows 非法文件名以及不合规的提交信息。推荐一名非作者评审，检查 CI、行为验证、依赖 / 许可变化、文档同步和公共影响后 squash merge。
 
 ## 已提供与管理员设置
 
-仓库已提供 `.github/workflows/ci.yml`，对 main push 与 PR 执行 quality：固定版本工具、frozen install、仓库检查、格式、Lint、类型、领域测试、生产构建、Chromium E2E。并发新提交取消旧任务；只请求 contents:read，不需要公司凭据。
+仓库已提供 `.github/workflows/ci.yml`（对代码变更执行完整 `pnpm verify` 与 Chromium E2E）以及 `.github/workflows/ci-docs.yml`（对纯文档 / 协作规范改动执行轻量仓库与相对链接检查，免装依赖、不编译）。并发新提交取消旧任务；只请求 `contents: read`，不需要公司凭据。
 
 创建 GitHub 远端后，管理员实际设置：
 
