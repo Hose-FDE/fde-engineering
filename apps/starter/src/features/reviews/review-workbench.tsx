@@ -37,20 +37,13 @@ import {
 } from "@fde/ui/components/select";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
 import { cn } from "@fde/ui/lib/utils";
-import {
-  emptyFilters,
-  filterReviews,
-  formatAmount,
-  moneyToCents,
-  parseReviews,
-  statuses,
-} from "./domain";
+import { emptyFilters, filterReviews, formatAmount, statuses } from "./domain";
 import type { Review, ReviewFilters, ReviewInput } from "./domain";
-import { initialReviews } from "./fixtures";
 import { ReviewDetailSheet } from "./review-detail-sheet";
 import { ReviewForm } from "./review-form";
 import { ReviewMetrics } from "./review-metrics";
 import type { ReviewSummary } from "./review-metrics";
+import { useReviews } from "./use-reviews";
 
 type Editor = { mode: "new" } | { mode: "edit"; record: Review };
 type Preview = "data" | "loading" | "error" | "forbidden";
@@ -59,7 +52,7 @@ const parseDensity = (raw: string) =>
 const getRowId = (row: Review) => row.id;
 
 export function ReviewWorkbench() {
-  const [records, setRecords] = useStoredValue("fde.demo.reviews.v1", initialReviews, parseReviews);
+  const { records, saveReview, resetReviews } = useReviews();
   const [density, setDensity] = useStoredValue<"compact" | "comfortable">(
     "fde.ui.density.v1",
     "comfortable",
@@ -197,23 +190,7 @@ export function ReviewWorkbench() {
     [],
   );
   const save = (input: ReviewInput) => {
-    const now = new Date().toISOString();
-    const { amount, ...fields } = input;
-    const record: Review = {
-      ...fields,
-      amountCents: moneyToCents(amount),
-      id:
-        editor?.mode === "edit"
-          ? editor.record.id
-          : `RV-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-      createdAt: editor?.mode === "edit" ? editor.record.createdAt : now,
-      updatedAt: now,
-    };
-    setRecords((previous) =>
-      editor?.mode === "edit"
-        ? previous.map((item) => (item.id === record.id ? record : item))
-        : [record, ...previous],
-    );
+    saveReview(input, editor?.mode === "edit" ? editor.record : undefined);
     setEditor(null);
     setNoticeError(false);
     setNotice("记录已保存到当前浏览器。");
@@ -472,7 +449,7 @@ export function ReviewWorkbench() {
             <Button
               onClick={() => {
                 try {
-                  setRecords(initialReviews);
+                  resetReviews();
                   clearFilters();
                   setPreview("data");
                   setResetOpen(false);
