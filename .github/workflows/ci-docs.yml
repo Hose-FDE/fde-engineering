@@ -1,0 +1,40 @@
+name: Docs & Layout
+
+# 纯文档与协作规范改动走轻量校验：不安装依赖、不构建应用、不启动浏览器。
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "**/*.md"
+      - ".agents/**"
+      - ".drafts/**"
+      - ".mailmap"
+      - ".githooks/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - ".github/workflows/ci-docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-docs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-and-docs:
+    name: repository-and-docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Check repository layout, filenames, registry sources, and markdown links
+        run: node scripts/check-repository.mjs

@@ -20,7 +20,11 @@
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
     "check:repo": "node scripts/check-repository.mjs",
-    "verify": "pnpm check:repo && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "verify": "pnpm check:repo && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "preinstall": "node scripts/check-package-manager.mjs",
+    "prepare": "node scripts/setup-hooks.mjs",
+    "pr:check": "node scripts/pr-tool.mjs check",
+    "pr:create": "node scripts/pr-tool.mjs create"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

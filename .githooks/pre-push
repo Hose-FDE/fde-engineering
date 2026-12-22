@@ -1,0 +1,40 @@
+#!/bin/sh
+# Cross-platform pre-push hook:
+# 1. Block direct push to main/master
+# 2. Block pushing branch names containing uppercase letters
+# Terminal output uses English ASCII to avoid Windows codepage garbling.
+
+zero_oid="0000000000000000000000000000000000000000"
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+    if [ "$remote_ref" = "refs/heads/main" ] || [ "$remote_ref" = "refs/heads/master" ]; then
+        echo ""
+        echo "======================================================================"
+        echo "[pre-push] BLOCKED: pushing directly to protected branch ($remote_ref)."
+        echo "======================================================================"
+        echo "Push to a lowercase feature branch and open a Pull Request instead."
+        echo "  git push -u origin <your-feature-branch>"
+        echo "  pnpm pr:create --title \"type: <Chinese title>\" --body-file .drafts/pr-body.md"
+        echo "======================================================================"
+        echo ""
+        exit 1
+    fi
+
+    if [ "$local_oid" != "$zero_oid" ] && echo "$remote_ref" | grep -q 'refs/heads/.*[A-Z]'; then
+        branch_name=${remote_ref#refs/heads/}
+        lowercase_branch=$(echo "$branch_name" | tr '[:upper:]' '[:lower:]')
+        echo ""
+        echo "======================================================================"
+        echo "[pre-push] BLOCKED: remote branch names must be lowercase."
+        echo "======================================================================"
+        echo "Target branch: $branch_name"
+        echo "How to fix:"
+        echo "  git branch -m $lowercase_branch"
+        echo "  git push -u origin $lowercase_branch"
+        echo "======================================================================"
+        echo ""
+        exit 1
+    fi
+done
+
+exit 0
