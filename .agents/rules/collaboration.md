@@ -20,7 +20,8 @@
 ## 3. 跨平台文件与包管理约束
 
 - 统一 `LF` 换行符（见 `.gitattributes`）；Windows 开发者建议开启：
-  `git config --global core.longpaths true`、`git config core.autocrlf false`、`git config core.symlinks true`。
+  `git config --global core.longpaths true`、`git config core.autocrlf false`。
+- 本仓库**禁止提交符号链接（symlink）**（由 `scripts/check-repository.mjs` 校验）；跨工具入口文件（如 `CLAUDE.md`）请使用普通文本引用而非软链接。
 - 单文件体积上限 **2 MiB**（由 `.githooks/pre-commit` 与 `scripts/check-repository.mjs` 双重校验）。
 - 禁止 Windows 非法字符（`: * ? " < > |`）与保留设备名（`CON`、`PRN`、`AUX`、`NUL`、`COM1-9`、`LPT1-9`）。
 - 根目录非隐藏目录名必须全小写（`[a-z0-9-]+`）。
