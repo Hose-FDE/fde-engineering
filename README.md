@@ -18,7 +18,8 @@ pnpm dev
 ## 首版包含
 
 - 默认前端：Next.js + React + TypeScript strict + Tailwind CSS。
-- 共享 UI：14 个 shadcn/ui 基础控件，PageContainer、PageHeader、FilterBar、FilterPopover、ChoiceSelect、MultiSelect、Cascader、PasswordInput、DatePicker、DateRangePicker、TimePicker、StatusPill、DateTimeText、AsyncState、ConfirmLeaveDialog、MetricGrid、DetailSection / DescriptionList、ApprovalTimeline / ApprovalActionBar、CommentThread、DataSelector、KanbanBoard、useUrlOverlay、useListUrlState 和升级版 TanStack Table v8 DataTable（页码条、每页条数切换、跳页、简单分页、左右固定列）。
+- 共享 UI：14 个 shadcn/ui 基础控件及扩展控件（Switch、Alert、Progress、Tooltip、Popover、ToastProvider/useToast），PageContainer、PageHeader、FilterBar、FilterPopover、ChoiceSelect、MultiSelect、Cascader、PasswordInput、DatePicker、DateRangePicker、TimePicker、StatusPill、DateTimeText、AsyncState、ConfirmDialog、ConfirmLeaveDialog、MetricGrid、DetailSection / DescriptionList、ApprovalTimeline / ApprovalActionBar、CommentThread、DataSelector、KanbanBoard、FileDropzone / AttachmentList、FilePreviewDialog、AuthShell、useUrlOverlay、useListUrlState 和升级版 TanStack Table v8 DataTable。
+- 平台层与安全基线（`apps/starter/src/server/`）：Zod 环境变量校验（`env.ts`）、AES-256-GCM 密文与脱敏工具（`crypto.ts`）、压缩包防炸弹与 SSRF 防护（`upload-security.ts`）、滑动窗口限流（`rate-limit.ts`）、统一 API 信封与 `apiFetch`、Auth/Session/`x-api-key` 校验契约、存储源与短时签名下载契约、`/api/health?mode=ready` 就绪探针与系统 API 密钥管理 `/settings/api-keys`。
 - 审核样板与待办中心：审核记录支持列表 / 看板视图切换、搜索、状态、双月日期范围选择器与多条件筛选组合，URL 同步分页 / 排序 / 筛选，URL 驱动详情抽屉（`?detail=<id>`）与可热插拔的审批流区块、协作评论与 CSV 导出扩展；待办中心 `/todos` 提供待我审批 / 我发起的 / 已办结 / 抄送我的四视图、或签/会签/投票展示、撤回、委托代理与在途任务批量交接。
 - 系统设置与个人中心：组织架构（多级部门树、主部门/兼任、部门负责人、直属上级环路校验、职位管理与 CSV 预校验导入）、品牌设置（浅色/深色/折叠态 4 种 Logo 变体、租户名称、浏览器标签页图标与名称、全局水印）、审计日志（字段级变更 Diff、敏感字段自动脱敏与 CSV 导出）、通知中心（顶栏铃铛未读/已读站内信 + 渠道/模板/投递记录）及独立个人设置页 `/me`。
 - 质量检查：仓库基础检查、Prettier、ESLint、类型、金额和筛选领域测试、生产构建、Playwright 交互测试。
@@ -31,12 +32,14 @@ apps/starter/                  # 可运行 Next.js 样板
   src/app/                     # 路由与页面薄层（含 /extensions、/settings/*）
   src/components/              # 应用布局（一级/二级可收起侧栏）、组件演示与资源模块清单
   src/core/                    # 主题预设、品牌配置、用户档案会话与模块/插槽注册内核
+  src/server/                  # 环境变量校验、密文、上传/SSRF 安全、限流、API 信封与 Auth/Storage 契约
   src/features/reviews/        # 业务类型、校验、数据、交互与审批/导出扩展
   src/features/settings/       # 通讯录设置与品牌设置
   src/features/extensions/     # 扩展与主题控制台
 packages/ui/                   # 独立于业务和 Next 的共享 UI 与通用业务区块
 configs/typescript/            # 严格类型配置
-scripts/                       # 仓库检查
+deploy/                        # 多阶段非 root Dockerfile、Compose 与启动脚本模板
+scripts/                       # 仓库检查与双模式 Prisma 执行模板（scripts/db/prisma.mjs）
 tests/e2e/                     # 浏览器验收
 .github/                       # GitHub 工作流与协作模板
 docs/                          # 决策、规范、调研与接入说明
@@ -69,7 +72,8 @@ E2E 会启动 `pnpm start`，须先构建；3100 端口应空闲。截图和失�
 3. [GitHub 协作与项目接入](docs/05-GitHub协作与项目接入.md)
 4. [首版验收与演进](docs/06-首版验收与演进.md)
 5. [页面、扩展与主题架构决策（ADR-002）](docs/07-页面扩展与主题架构决策.md)
-6. [参与开发](CONTRIBUTING.md) 与 [AI / 人工协作约定](AGENTS.md)
+6. [平台底座与安全基线决策（ADR-003）](docs/08-平台底座与安全基线决策.md)
+7. [参与开发](CONTRIBUTING.md) 与 [AI / 人工协作约定](AGENTS.md)
 
 历史依据：[项目盘点](docs/01-项目盘点与讨论稿.md)、[组件与开源项目调研](docs/02-组件体系与开源项目借鉴调研.md)。其中“待确认”和 GitHub / GitLab 并重的内容属于早期讨论，当前决定以 ADR 为准。
 

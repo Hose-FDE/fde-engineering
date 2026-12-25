@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CheckCheck, ClipboardList, Clock3, Plus, ShieldCheck } from "lucide-react";
+import { Check, CheckCheck, ClipboardList, Clock3, Info, Plus, ShieldCheck } from "lucide-react";
 import {
   Cascader,
   FilterPopover,
@@ -9,6 +9,7 @@ import {
   PasswordInput,
 } from "@fde/ui/components/advanced-inputs";
 import type { CascaderOption, MultiSelectOption } from "@fde/ui/components/advanced-inputs";
+import { Alert, AlertDescription, AlertTitle } from "@fde/ui/components/alert";
 import { ApprovalActionBar, ApprovalTimeline } from "@fde/ui/components/approval-block";
 import type { ApprovalStep } from "@fde/ui/components/approval-block";
 import { AsyncState } from "@fde/ui/components/async-state";
@@ -16,6 +17,7 @@ import { Button } from "@fde/ui/components/button";
 import { ChoiceSelect } from "@fde/ui/components/choice-select";
 import { CommentThread } from "@fde/ui/components/comment-thread";
 import type { CommentItem } from "@fde/ui/components/comment-thread";
+import { ConfirmDialog } from "@fde/ui/components/confirm-dialog";
 import { DataSelector } from "@fde/ui/components/data-selector";
 import { DatePicker, DateRangePicker, TimePicker } from "@fde/ui/components/date-picker";
 import { DateTimeText } from "@fde/ui/components/date-time-text";
@@ -24,6 +26,10 @@ import {
   DetailHighlightCard,
   DetailSection,
 } from "@fde/ui/components/detail-section";
+import { AttachmentList, FileDropzone } from "@fde/ui/components/file-dropzone";
+import type { AttachmentRecord } from "@fde/ui/components/file-dropzone";
+import { FilePreviewDialog } from "@fde/ui/components/file-preview-dialog";
+import type { PreviewFileInfo } from "@fde/ui/components/file-preview-dialog";
 import { Input } from "@fde/ui/components/input";
 import { KanbanBoard } from "@fde/ui/components/kanban-board";
 import type { KanbanColumnDef } from "@fde/ui/components/kanban-board";
@@ -31,8 +37,12 @@ import { Label } from "@fde/ui/components/label";
 import { MetricGrid } from "@fde/ui/components/metric-grid";
 import { PageContainer } from "@fde/ui/components/page-container";
 import { PageHeader } from "@fde/ui/components/page-header";
+import { Progress } from "@fde/ui/components/progress";
 import { StatusPill } from "@fde/ui/components/status-pill";
+import { Switch } from "@fde/ui/components/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fde/ui/components/tabs";
+import { useToast } from "@fde/ui/components/toast";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@fde/ui/components/tooltip";
 import type { FilterFieldDef, FilterRule } from "@fde/ui/lib/filter-rules";
 import { formatAmount } from "@/features/reviews/domain";
 
@@ -234,7 +244,29 @@ const initialDemoComments: CommentItem[] = [
 ];
 
 export function ComponentCatalog() {
+  const { toast } = useToast();
   const [owner, setOwner] = useState("");
+  const [switchEnabled, setSwitchEnabled] = useState(true);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [previewFile, setPreviewFile] = useState<PreviewFileInfo | null>(null);
+  const [attachments, setAttachments] = useState<AttachmentRecord[]>([
+    {
+      id: "att-1",
+      name: "hecai-logo-horizontal.jpg",
+      sizeBytes: 42800,
+      mimeType: "image/jpeg",
+      url: "/branding/hecai-logo-horizontal.jpg",
+      status: "uploaded",
+    },
+    {
+      id: "att-2",
+      name: "二期交付清单.xlsx",
+      sizeBytes: 184320,
+      mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      status: "uploading",
+      progress: 64,
+    },
+  ]);
   const [message, setMessage] = useState("");
   const [singleDate, setSingleDate] = useState("2026-12-20");
   const [range, setRange] = useState({ from: "2026-12-14", to: "2026-12-20" });
@@ -576,6 +608,128 @@ export function ComponentCatalog() {
             )}
           />
         </DetailSection>
+      </section>
+      <section className="space-y-5 rounded-xl border bg-card p-5 text-card-foreground">
+        <div>
+          <h2 className="font-semibold">反馈控件与附件管理</h2>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            开关、告警条、进度条、全局提示、二次确认、拖拽上传与原件预览弹层。
+          </p>
+        </div>
+        <div className="grid gap-5 xl:grid-cols-2">
+          <div className="min-w-0 space-y-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
+                <Switch checked={switchEnabled} onCheckedChange={setSwitchEnabled} />
+                自动校验附件格式（{switchEnabled ? "已开启" : "已关闭"}）
+              </label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      toast({
+                        title: "操作已执行",
+                        description: "配置将在下次请求时生效。",
+                        tone: "success",
+                      })
+                    }
+                  >
+                    触发 Toast 提示
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>点击弹出全局通知队列</TooltipContent>
+              </Tooltip>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => setConfirmOpen(true)}
+              >
+                打开确认弹窗
+              </Button>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>批量处理进度</span>
+                <span className="tabular-nums">64%</span>
+              </div>
+              <Progress value={64} aria-label="批量处理进度" />
+            </div>
+            <div className="space-y-2">
+              <Alert variant="info">
+                <Info />
+                <AlertTitle>安全提醒</AlertTitle>
+                <AlertDescription>
+                  外部附件拉取应先经过域名白名单与私有 IP 校验，避免 SSRF 风险。
+                </AlertDescription>
+              </Alert>
+              <Alert variant="warning">
+                <ShieldCheck />
+                <AlertDescription>系统密钥明文仅展示一次，请妥善保存。</AlertDescription>
+              </Alert>
+            </div>
+          </div>
+          <div className="min-w-0 space-y-3">
+            <FileDropzone
+              acceptExtensions={[".pdf", ".png", ".jpg", ".xlsx"]}
+              maxBytes={10 * 1024 * 1024}
+              onValidationError={(errors) =>
+                toast({ title: "文件未通过校验", description: errors[0], tone: "error" })
+              }
+              onFilesSelected={(files) => {
+                setAttachments((prev) => [
+                  ...files.map((file, idx) => ({
+                    id: `att-${Date.now()}-${idx}`,
+                    name: file.name,
+                    sizeBytes: file.size,
+                    mimeType: file.type,
+                    status: "uploaded" as const,
+                  })),
+                  ...prev,
+                ]);
+                toast({ title: `已添加 ${files.length} 个文件`, tone: "success" });
+              }}
+            />
+            <AttachmentList
+              items={attachments}
+              onPreview={(item) => {
+                if (item.url) {
+                  setPreviewFile({
+                    name: item.name,
+                    url: item.url,
+                    mimeType: item.mimeType,
+                    sizeBytes: item.sizeBytes,
+                  });
+                }
+              }}
+              onRemove={(item) =>
+                setAttachments((prev) => prev.filter((entry) => entry.id !== item.id))
+              }
+            />
+          </div>
+        </div>
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title="确认删除该记录？"
+          description="删除后无法恢复，请确认相关联单据已解绑。"
+          confirmLabel="确认删除"
+          variant="destructive"
+          onConfirm={() => {
+            setConfirmOpen(false);
+            toast({ title: "已执行删除确认", tone: "warning" });
+          }}
+        />
+        <FilePreviewDialog
+          file={previewFile}
+          open={Boolean(previewFile)}
+          onOpenChange={(open) => {
+            if (!open) setPreviewFile(null);
+          }}
+        />
       </section>
     </PageContainer>
   );

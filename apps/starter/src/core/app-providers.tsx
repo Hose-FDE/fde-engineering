@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { ToastProvider } from "@fde/ui/components/toast";
+import { TooltipProvider } from "@fde/ui/components/tooltip";
 import { BrandProvider } from "./brand/brand-provider";
 import { BUILTIN_MODULES } from "./extensions/builtin-modules";
 import { ExtensionProvider } from "./extensions/extension-runtime";
@@ -12,7 +14,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <BrandProvider>
         <UserProvider>
-          <ExtensionProvider modules={BUILTIN_MODULES}>{children}</ExtensionProvider>
+          <TooltipProvider>
+            <ToastProvider>
+              <ExtensionProvider modules={BUILTIN_MODULES}>{children}</ExtensionProvider>
+            </ToastProvider>
+          </TooltipProvider>
         </UserProvider>
       </BrandProvider>
     </ThemeProvider>

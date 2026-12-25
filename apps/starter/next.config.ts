@@ -7,6 +7,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   transpilePackages: ["@fde/ui"],
   poweredByHeader: false,
   reactStrictMode: true,

@@ -1,13 +1,13 @@
 "use client";
 
-import { Bell, Building2, Network, ShieldCheck } from "lucide-react";
+import { Bell, Building2, KeyRound, Network, ShieldCheck } from "lucide-react";
 import { defineFeatureModule } from "@/core/extensions/types";
 
 export const settingsModule = defineFeatureModule({
   id: "feature-settings",
   name: "系统设置",
-  version: "0.3.0",
-  description: "组织架构、品牌标识、审计日志与通知中心配置",
+  version: "0.4.0",
+  description: "组织架构、品牌标识、审计日志、通知中心与系统 API 密钥",
   kind: "core",
   routes: [
     {
@@ -41,6 +41,14 @@ export const settingsModule = defineFeatureModule({
       groupId: "settings",
       order: 28,
       icon: Bell,
+    },
+    {
+      id: "settings-api-keys",
+      path: "/settings/api-keys",
+      title: "API 密钥",
+      groupId: "settings",
+      order: 29,
+      icon: KeyRound,
     },
   ],
 });
