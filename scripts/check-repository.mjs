@@ -110,6 +110,8 @@ for (const required of [
   ".githooks/pre-push",
   ".agents/rules/collaboration.md",
   ".agents/rules/documentation-sync.md",
+  ".agents/rules/ui-production-copy.md",
+  ".agents/rules/ui-layout-density.md",
   ".agents/skills/repo-gh/SKILL.md",
   ".github/workflows/ci.yml",
   ".github/workflows/ci-docs.yml",

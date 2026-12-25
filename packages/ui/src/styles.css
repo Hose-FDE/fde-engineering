@@ -1,22 +1,24 @@
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--foreground);
-  --color-popover: var(--card);
-  --color-popover-foreground: var(--foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #edf1f6;
-  --color-secondary-foreground: #334155;
-  --color-muted: #f3f5f8;
-  --color-muted-foreground: #64748b;
-  --color-accent: #eef4ff;
-  --color-accent-foreground: #234fc5;
-  --color-destructive: #c73843;
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
   --color-border: var(--border);
-  --color-input: #dbe1e9;
-  --color-ring: #5076e8;
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
@@ -24,14 +26,96 @@
   --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
-/* 首版仅定义浅色主题变量；shadcn 源码中保留的 dark:* 变体待暗色主题需求确定后再接入。 */
+/* 默认浅色主题变量（合思蓝 presets: hecai-blue）。 */
 :root {
   --background: #f6f8fb;
   --foreground: #1d293d;
   --card: #ffffff;
+  --card-foreground: #1d293d;
+  --popover: #ffffff;
+  --popover-foreground: #1d293d;
   --primary: #315ee7;
+  --primary-foreground: #ffffff;
+  --secondary: #edf1f6;
+  --secondary-foreground: #334155;
+  --muted: #f3f5f8;
+  --muted-foreground: #64748b;
+  --accent: #eef4ff;
+  --accent-foreground: #234fc5;
+  --destructive: #c73843;
   --border: #e6eaf0;
-  --table-cell-padding: 0.875rem;
+  --input: #dbe1e9;
+  --ring: #5076e8;
+  --table-cell-padding: 0.625rem;
+  --page-gap: 0.875rem;
+  --card-padding: 1rem;
+}
+
+.dark {
+  --background: #0f172a;
+  --foreground: #e2e8f0;
+  --card: #162033;
+  --card-foreground: #e2e8f0;
+  --popover: #162033;
+  --popover-foreground: #e2e8f0;
+  --primary: #5b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e293b;
+  --secondary-foreground: #cbd5e1;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #1d2c4d;
+  --accent-foreground: #bfdbfe;
+  --destructive: #e05260;
+  --border: #253248;
+  --input: #334155;
+  --ring: #60a5fa;
+}
+
+/* 多客户品牌主题预设（浅色与深色分别覆盖主色、强调色与焦点环）。 */
+[data-theme-preset="hecai-blue"] {
+  --primary: #315ee7;
+  --primary-foreground: #ffffff;
+  --accent: #eef4ff;
+  --accent-foreground: #234fc5;
+  --ring: #5076e8;
+}
+.dark[data-theme-preset="hecai-blue"] {
+  --primary: #5b82f6;
+  --primary-foreground: #ffffff;
+  --accent: #1d2c4d;
+  --accent-foreground: #bfdbfe;
+  --ring: #60a5fa;
+}
+
+[data-theme-preset="slate-neutral"] {
+  --primary: #334155;
+  --primary-foreground: #ffffff;
+  --accent: #f1f5f9;
+  --accent-foreground: #1e293b;
+  --ring: #64748b;
+}
+.dark[data-theme-preset="slate-neutral"] {
+  --primary: #94a3b8;
+  --primary-foreground: #0f172a;
+  --accent: #1e293b;
+  --accent-foreground: #e2e8f0;
+  --ring: #94a3b8;
+}
+
+[data-theme-preset="emerald-ops"] {
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --accent: #f0fdfa;
+  --accent-foreground: #115e59;
+  --ring: #14b8a6;
+}
+.dark[data-theme-preset="emerald-ops"] {
+  --primary: #2dd4bf;
+  --primary-foreground: #0f172a;
+  --accent: #132f2e;
+  --accent-foreground: #99f6e4;
+  --ring: #2dd4bf;
 }
 
 @layer base {
@@ -51,15 +135,19 @@
     cursor: not-allowed;
   }
   ::selection {
-    background: #dce7ff;
+    background: color-mix(in srgb, var(--primary) 26%, transparent);
   }
 }
 
 [data-density="compact"] {
-  --table-cell-padding: 0.5rem;
+  --table-cell-padding: 0.375rem;
+  --page-gap: 0.625rem;
+  --card-padding: 0.75rem;
 }
 [data-density="comfortable"] {
-  --table-cell-padding: 1rem;
+  --table-cell-padding: 0.625rem;
+  --page-gap: 0.875rem;
+  --card-padding: 1rem;
 }
 .fde-data-table td {
   padding-block: var(--table-cell-padding);

@@ -32,14 +32,14 @@ export function AsyncState({
     error: {
       icon: TriangleAlert,
       title: "记录加载失败",
-      description: "这是失败状态演示。实际项目请保留筛选条件并提供重试。",
+      description: "数据暂时无法加载，请稍后重试。",
       action: "重新加载",
     },
     forbidden: {
       icon: LockKeyhole,
       title: "暂无查看权限",
-      description: "这是权限状态演示。实际项目应由服务端校验访问权限。",
-      action: "返回演示列表",
+      description: "当前账号没有访问该内容的权限，如需开通请联系管理员。",
+      action: "返回列表",
     },
   }[state];
   const Icon = content.icon;

@@ -1,21 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ArrowUpRight,
-  CalendarDays,
+  Columns3,
+  List,
   Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
+import { FilterPopover } from "@fde/ui/components/advanced-inputs";
 import { Button } from "@fde/ui/components/button";
+import { ConfirmLeaveDialog, useDirtyConfirm } from "@fde/ui/components/confirm-leave-dialog";
+import { DateRangePicker } from "@fde/ui/components/date-picker";
 import { Input } from "@fde/ui/components/input";
-import { Label } from "@fde/ui/components/label";
+import { KanbanBoard } from "@fde/ui/components/kanban-board";
+import type { KanbanColumnDef } from "@fde/ui/components/kanban-board";
+import { PageContainer } from "@fde/ui/components/page-container";
 import { PageHeader } from "@fde/ui/components/page-header";
 import { FilterBar } from "@fde/ui/components/filter-bar";
 import { DataTable } from "@fde/ui/components/data-table";
-import type { ColumnDef } from "@fde/ui/components/data-table";
+import type { ColumnDef, DataTableColumnMeta } from "@fde/ui/components/data-table";
 import { StatusPill } from "@fde/ui/components/status-pill";
 import { DateTimeText } from "@fde/ui/components/date-time-text";
 import { AsyncState } from "@fde/ui/components/async-state";
@@ -23,6 +29,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@fde/ui/components/dialog";
@@ -35,10 +42,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@fde/ui/components/select";
-import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { applyFilterRules } from "@fde/ui/lib/filter-rules";
+import type { FilterFieldDef, FilterRule } from "@fde/ui/lib/filter-rules";
+import { useListUrlState } from "@fde/ui/lib/use-list-url-state";
+import { useUrlOverlay } from "@fde/ui/lib/use-url-overlay";
 import { cn } from "@fde/ui/lib/utils";
-import { emptyFilters, filterReviews, formatAmount, statuses } from "./domain";
-import type { Review, ReviewFilters, ReviewInput } from "./domain";
+import { ExtensionSlot } from "@/core/extensions/extension-runtime";
+import { useAppTheme } from "@/core/theme/theme-provider";
+import { filterReviews, formatAmount, statuses } from "./domain";
+import type { Review, ReviewFilters, ReviewInput, ReviewStatus } from "./domain";
 import { ReviewDetailSheet } from "./review-detail-sheet";
 import { ReviewForm } from "./review-form";
 import { ReviewMetrics } from "./review-metrics";
@@ -47,24 +59,70 @@ import { useReviews } from "./use-reviews";
 
 type Editor = { mode: "new" } | { mode: "edit"; record: Review };
 type Preview = "data" | "loading" | "error" | "forbidden";
-const parseDensity = (raw: string) =>
-  JSON.parse(raw) === "compact" ? ("compact" as const) : ("comfortable" as const);
+type ViewMode = "table" | "kanban";
 const getRowId = (row: Review) => row.id;
 
+const REVIEW_KANBAN_COLUMNS: readonly KanbanColumnDef<ReviewStatus>[] = [
+  { id: "pending", title: "待审核", dotClass: "bg-amber-500", description: "等待交付复核或审批" },
+  { id: "approved", title: "已通过", dotClass: "bg-emerald-500", description: "已完成验收归档" },
+  { id: "rejected", title: "已退回", dotClass: "bg-rose-500", description: "待补充材料后重新提交" },
+];
+
+const REVIEW_FILTER_FIELDS: FilterFieldDef[] = [
+  { id: "customer", label: "客户名称", type: "text" },
+  { id: "subject", label: "审核事项", type: "text" },
+  { id: "owner", label: "负责人", type: "text" },
+  { id: "note", label: "备注", type: "text" },
+  { id: "amountYuan", label: "金额（元）", type: "number" },
+];
+
 export function ReviewWorkbench() {
-  const { records, saveReview, resetReviews } = useReviews();
-  const [density, setDensity] = useStoredValue<"compact" | "comfortable">(
-    "fde.ui.density.v1",
-    "comfortable",
-    parseDensity,
-  );
-  const [filters, setFilters] = useState<ReviewFilters>(emptyFilters);
+  const { records, saveReview, updateReviewStatus, resetReviews } = useReviews();
+  const { density, setDensity } = useAppTheme();
+  const detailOverlay = useUrlOverlay("detail");
+  const editorOverlay = useUrlOverlay("editor");
+  const listUrl = useListUrlState({ status: "all", pageSize: 6 });
+  const [filterRules, setFilterRules] = useState<FilterRule[]>([]);
+  const [filterLogic, setFilterLogic] = useState<"and" | "or">("and");
   const [preview, setPreview] = useState<Preview>("data");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [editor, setEditor] = useState<Editor | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>("table");
   const [resetOpen, setResetOpen] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeError, setNoticeError] = useState(false);
+  const { confirmOpen, guardClose, cancelDiscard, confirmDiscard } = useDirtyConfirm(formDirty);
+
+  const filters = useMemo<ReviewFilters>(
+    () => ({
+      search: listUrl.state.q,
+      status:
+        listUrl.state.status === "pending" ||
+        listUrl.state.status === "approved" ||
+        listUrl.state.status === "rejected"
+          ? listUrl.state.status
+          : "all",
+      from: listUrl.state.from,
+      to: listUrl.state.to,
+    }),
+    [listUrl.state.q, listUrl.state.status, listUrl.state.from, listUrl.state.to],
+  );
+
+  const sorting = useMemo(
+    () =>
+      listUrl.state.sort && listUrl.state.order
+        ? [{ id: listUrl.state.sort, desc: listUrl.state.order === "desc" }]
+        : [],
+    [listUrl.state.sort, listUrl.state.order],
+  );
+
+  const pagination = useMemo(
+    () => ({
+      pageIndex: Math.max(0, listUrl.state.page - 1),
+      pageSize: listUrl.state.pageSize,
+    }),
+    [listUrl.state.page, listUrl.state.pageSize],
+  );
+
   const summary = useMemo<ReviewSummary>(() => {
     const next: ReviewSummary = {
       total: records.length,
@@ -79,11 +137,63 @@ export function ReviewWorkbench() {
     }
     return next;
   }, [records]);
-  const visible = useMemo(() => filterReviews(records, filters), [records, filters]);
-  const detail = records.find((record) => record.id === selected);
-  const setFilter = <K extends keyof ReviewFilters>(key: K, value: ReviewFilters[K]) =>
-    setFilters((previous) => ({ ...previous, [key]: value }));
-  const clearFilters = () => setFilters(emptyFilters);
+
+  const visible = useMemo(() => {
+    const base = filterReviews(records, filters);
+    if (filterRules.length === 0) return base;
+    return applyFilterRules(
+      base,
+      filterRules,
+      (row, field) => {
+        if (field === "amountYuan") return row.amountCents / 100;
+        return row[field as keyof Review] as string | number | null | undefined;
+      },
+      filterLogic,
+    );
+  }, [records, filters, filterRules, filterLogic]);
+
+  const detail = useMemo(
+    () => records.find((record) => record.id === detailOverlay.value),
+    [records, detailOverlay.value],
+  );
+  const editor = useMemo<Editor | null>(() => {
+    const key = editorOverlay.value;
+    if (!key) return null;
+    if (key === "new") return { mode: "new" };
+    const record = records.find((item) => item.id === key);
+    return record ? { mode: "edit", record } : null;
+  }, [editorOverlay.value, records]);
+
+  const setFilter = <K extends keyof ReviewFilters>(key: K, value: ReviewFilters[K]) => {
+    if (key === "search") listUrl.update({ q: value, page: 1 });
+    else if (key === "status") listUrl.update({ status: value, page: 1 });
+    else if (key === "from") listUrl.update({ from: value, page: 1 });
+    else if (key === "to") listUrl.update({ to: value, page: 1 });
+  };
+  const clearFilters = () => {
+    setFilterRules([]);
+    listUrl.update({ q: "", status: "all", from: "", to: "", page: 1 });
+  };
+
+  const showNotice = useCallback((message: string, isError = false) => {
+    setNoticeError(isError);
+    setNotice(message);
+  }, []);
+
+  const openDetail = useCallback((id: string) => detailOverlay.open(id), [detailOverlay]);
+  const openEditor = useCallback(
+    (target: "new" | string, replace = false) => editorOverlay.open(target, { replace }),
+    [editorOverlay],
+  );
+  const closeEditorImmediate = useCallback(() => {
+    setFormDirty(false);
+    editorOverlay.close();
+  }, [editorOverlay]);
+  const requestCloseEditor = useCallback(
+    () => guardClose(closeEditorImmediate),
+    [guardClose, closeEditorImmediate],
+  );
+
   const columns = useMemo<ColumnDef<Review>[]>(
     () => [
       {
@@ -92,15 +202,15 @@ export function ReviewWorkbench() {
         header: "客户 / 审核事项",
         size: 270,
         cell: ({ row }) => (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <span
               className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold",
+                "flex size-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold",
                 row.index % 3 === 0
-                  ? "bg-blue-50 text-blue-600"
+                  ? "bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300"
                   : row.index % 3 === 1
-                    ? "bg-teal-50 text-teal-700"
-                    : "bg-violet-50 text-violet-600",
+                    ? "bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300"
+                    : "bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-300",
               )}
             >
               {row.original.customer.slice(0, 1)}
@@ -108,15 +218,15 @@ export function ReviewWorkbench() {
             <div className="min-w-0">
               <button
                 type="button"
-                className="block max-w-full truncate text-left font-medium hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                className="block max-w-full truncate text-left text-[13px] font-medium leading-5 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                 aria-label={`查看 ${row.original.customer}（${row.original.id}）详情`}
-                onClick={() => setSelected(row.original.id)}
+                onClick={() => openDetail(row.original.id)}
               >
                 {row.original.customer}
               </button>
               <p
                 title={row.original.subject}
-                className="mt-1 truncate text-xs text-muted-foreground"
+                className="mt-0.5 truncate text-[11px] leading-4 text-muted-foreground"
               >
                 {row.original.subject}
               </p>
@@ -152,7 +262,7 @@ export function ReviewWorkbench() {
         header: "负责人",
         size: 110,
         cell: ({ row }) => (
-          <span className="whitespace-nowrap text-slate-600">{row.original.owner}</span>
+          <span className="whitespace-nowrap text-muted-foreground">{row.original.owner}</span>
         ),
       },
       {
@@ -173,13 +283,14 @@ export function ReviewWorkbench() {
         enableSorting: false,
         enableHiding: false,
         enableResizing: false,
+        meta: { fixed: "right", align: "center" } satisfies DataTableColumnMeta,
         cell: ({ row }) => (
           <Button
             variant="ghost"
             size="sm"
             className="text-primary"
             aria-label={`编辑 ${row.original.id}`}
-            onClick={() => setEditor({ mode: "edit", record: row.original })}
+            onClick={() => openEditor(row.original.id)}
           >
             编辑
             <ArrowUpRight className="size-3" />
@@ -187,28 +298,76 @@ export function ReviewWorkbench() {
         ),
       },
     ],
-    [],
+    [openDetail, openEditor],
   );
+
   const save = (input: ReviewInput) => {
     saveReview(input, editor?.mode === "edit" ? editor.record : undefined);
-    setEditor(null);
-    setNoticeError(false);
-    setNotice("记录已保存到当前浏览器。");
+    closeEditorImmediate();
+    showNotice("记录已保存。");
   };
-  return (
+
+  const handleStatusUpdate = useCallback(
+    (record: Review, status: ReviewStatus, comment?: string) => {
+      updateReviewStatus(record, status, comment);
+      showNotice(`记录 ${record.id} 状态已更新为「${statuses[status].label}」。`);
+    },
+    [updateReviewStatus, showNotice],
+  );
+
+  const filterControls = (
     <>
+      <div className="relative w-full sm:w-56">
+        <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
+        <Input
+          aria-label="搜索审核记录"
+          placeholder="搜索客户、事项、编号…"
+          className="h-8 pl-8 text-xs"
+          value={filters.search}
+          onChange={(event) => setFilter("search", event.target.value)}
+        />
+      </div>
+      <DateRangePicker
+        label="日期范围"
+        from={filters.from}
+        to={filters.to}
+        referenceDate="2026-12-20"
+        onChange={(next) => listUrl.update({ from: next.from, to: next.to, page: 1 })}
+      />
+      <FilterPopover
+        fields={REVIEW_FILTER_FIELDS}
+        rules={filterRules}
+        logic={filterLogic}
+        onChange={(next) => {
+          setFilterRules(next);
+          listUrl.update({ page: 1 });
+        }}
+        onLogicChange={setFilterLogic}
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-8 px-2 text-xs"
+        onClick={clearFilters}
+      >
+        清除
+      </Button>
+    </>
+  );
+
+  return (
+    <PageContainer>
       <PageHeader
-        eyebrow="BUSINESS TEMPLATE / 01"
         title="审核记录"
-        description="从一张标准列表开始，让每个项目拥有一致的交付体验。"
         actions={
           <>
-            <Button variant="outline" onClick={() => setResetOpen(true)}>
-              <RotateCcw className="size-4" />
-              重置演示
+            <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
+              <RotateCcw className="size-3.5" />
+              重置数据
             </Button>
-            <Button onClick={() => setEditor({ mode: "new" })}>
-              <Plus className="size-4" />
+            <Button size="sm" onClick={() => openEditor("new")}>
+              <Plus className="size-3.5" />
               新建记录
             </Button>
           </>
@@ -216,15 +375,15 @@ export function ReviewWorkbench() {
       />
       <ReviewMetrics summary={summary} />
       <section
-        className="overflow-hidden rounded-xl border bg-white shadow-[0_3px_8px_#192d4b03]"
+        className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-[0_2px_4px_#192d4b04]"
         aria-label="审核记录列表"
         data-density={density}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 pt-4 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 pt-2">
           <div
             role="group"
             aria-label="按审核状态筛选"
-            className="flex max-w-full gap-5 overflow-x-auto"
+            className="flex max-w-full gap-4 overflow-x-auto"
           >
             {(["all", "pending", "approved", "rejected"] as const).map((status) => (
               <button
@@ -233,7 +392,7 @@ export function ReviewWorkbench() {
                 aria-pressed={filters.status === status}
                 onClick={() => setFilter("status", status)}
                 className={cn(
-                  "relative flex shrink-0 items-center gap-2 border-b-2 pb-4 text-sm",
+                  "relative flex shrink-0 items-center gap-1.5 border-b-2 pb-2 text-[13px]",
                   filters.status === status
                     ? "border-primary font-medium text-primary"
                     : "border-transparent text-muted-foreground hover:text-foreground",
@@ -242,8 +401,8 @@ export function ReviewWorkbench() {
                 {status === "all" ? "全部记录" : statuses[status].label}
                 <span
                   className={cn(
-                    "rounded px-1.5 py-0.5 text-[10px]",
-                    filters.status === status ? "bg-primary/8" : "bg-muted",
+                    "rounded px-1.5 py-0.5 text-[10px] leading-none tabular-nums",
+                    filters.status === status ? "bg-primary/10" : "bg-muted",
                   )}
                 >
                   {status === "all" ? summary.total : summary[status]}
@@ -251,85 +410,116 @@ export function ReviewWorkbench() {
               </button>
             ))}
           </div>
-          <span className="mb-3 hidden text-[10px] text-slate-400 sm:inline">指标基于全部记录</span>
-        </div>
-        <FilterBar
-          summary={
-            <span>
-              {filters.search || filters.status !== "all" || filters.from || filters.to
-                ? "筛选已生效 · "
-                : "支持客户、事项、编号与负责人搜索 · "}
-              日期按上海时区筛选，包含起止当天
-            </span>
-          }
-        >
-          <div className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" />
-            <Input
-              aria-label="搜索审核记录"
-              placeholder="搜索客户、事项、编号…"
-              className="pl-9"
-              value={filters.search}
-              onChange={(event) => setFilter("search", event.target.value)}
-            />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <CalendarDays className="ml-1 hidden size-4 text-slate-400 sm:block" />
-            <Label
-              htmlFor="review-filter-from"
-              className="text-xs font-normal text-muted-foreground"
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="视图切换"
+              className="inline-flex rounded-md border bg-muted/40 p-0.5"
             >
-              开始日期
-            </Label>
-            <Input
-              id="review-filter-from"
-              type="date"
-              className="w-[140px] text-xs"
-              value={filters.from}
-              onChange={(event) => setFilter("from", event.target.value)}
-            />
-            <span className="text-slate-300" aria-hidden="true">
-              —
-            </span>
-            <Label htmlFor="review-filter-to" className="text-xs font-normal text-muted-foreground">
-              结束日期
-            </Label>
-            <Input
-              id="review-filter-to"
-              type="date"
-              className="w-[140px] text-xs"
-              value={filters.to}
-              onChange={(event) => setFilter("to", event.target.value)}
+              <button
+                type="button"
+                aria-pressed={viewMode === "table"}
+                onClick={() => setViewMode("table")}
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded px-2 text-xs font-medium transition-colors",
+                  viewMode === "table"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <List className="size-3.5" />
+                列表
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "kanban"}
+                onClick={() => setViewMode("kanban")}
+                className={cn(
+                  "inline-flex h-6 items-center gap-1 rounded px-2 text-xs font-medium transition-colors",
+                  viewMode === "kanban"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Columns3 className="size-3.5" />
+                看板
+              </button>
+            </div>
+            <ExtensionSlot
+              name="reviews.toolbar"
+              context={{
+                records,
+                visibleRecords: visible,
+                onNotice: (message) => showNotice(message),
+              }}
             />
           </div>
-          {/* 与 initialReviews 合成数据的最新业务日（2026-12-20）保持一致，便于稳定演示与测试。 */}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() =>
-              setFilters((previous) => ({ ...previous, from: "2026-12-14", to: "2026-12-20" }))
-            }
-          >
-            示例近 7 天
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>
-            清除
-          </Button>
-        </FilterBar>
+        </div>
         {filters.from && filters.to && filters.from > filters.to && (
-          <p role="alert" className="px-4 pt-3 text-xs text-destructive">
+          <p role="alert" className="border-b px-3 py-2 text-xs text-destructive">
             开始日期不能晚于结束日期。
           </p>
         )}
         {preview === "data" ? (
-          <DataTable
-            data={visible}
-            columns={columns}
-            getRowId={getRowId}
-            storageKey="fde.ui.review-columns.v1"
-            onClearFilters={clearFilters}
-          />
+          viewMode === "table" ? (
+            <DataTable
+              data={visible}
+              columns={columns}
+              getRowId={getRowId}
+              storageKey="fde.ui.review-columns.v1"
+              pagination={pagination}
+              onPaginationChange={(next) =>
+                listUrl.update({ page: next.pageIndex + 1, pageSize: next.pageSize })
+              }
+              sorting={sorting}
+              onSortingChange={(next) => {
+                const first = next[0];
+                listUrl.update({
+                  sort: first?.id ?? "",
+                  order: first ? (first.desc ? "desc" : "asc") : "",
+                  page: 1,
+                });
+              }}
+              onClearFilters={clearFilters}
+              toolbarLeading={filterControls}
+            />
+          ) : (
+            <>
+              <FilterBar>{filterControls}</FilterBar>
+              <div className="p-3 sm:p-4">
+                <KanbanBoard
+                  columns={REVIEW_KANBAN_COLUMNS}
+                  items={visible}
+                  getItemId={(item) => item.id}
+                  getItemColumn={(item) => item.status}
+                  getItemTitle={(item) => item.customer}
+                  onMoveItem={(item, nextStatus) => handleStatusUpdate(item, nextStatus)}
+                  renderCard={(item) => (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        className="block max-w-full truncate text-left text-sm font-semibold hover:text-primary hover:underline"
+                        onClick={() => openDetail(item.id)}
+                      >
+                        {item.customer}
+                      </button>
+                      <p className="line-clamp-2 text-xs leading-5 text-muted-foreground">
+                        {item.subject}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                        <span className="font-medium tabular-nums text-foreground">
+                          {formatAmount(item.amountCents)}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {item.id} · {item.owner}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                />
+              </div>
+            </>
+          )
         ) : (
           <AsyncState
             state={preview}
@@ -337,57 +527,49 @@ export function ReviewWorkbench() {
           />
         )}
       </section>
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed bg-white/40 p-4">
-        <div className="flex items-start gap-3">
-          <SlidersHorizontal className="mt-0.5 size-4 text-slate-400" />
-          <div>
-            <p className="text-xs font-medium">交互规范预览</p>
-            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-              当前数据仅用于样板演示；可预览不同状态，拖动列边界调整宽度。
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Select
-            value={density}
-            onValueChange={(value) => {
-              try {
-                setDensity(value === "compact" ? "compact" : "comfortable");
-              } catch {
-                setNoticeError(true);
-                setNotice("浏览器无法保存显示偏好。");
-              }
-            }}
-          >
-            <SelectTrigger aria-label="表格密度" className="h-8 w-28 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectLabel>显示密度</SelectLabel>
-                <SelectItem value="comfortable">舒适密度</SelectItem>
-                <SelectItem value="compact">紧凑密度</SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          <Select
-            value={preview}
-            onValueChange={(value) => {
-              if (["data", "loading", "error", "forbidden"].includes(value))
-                setPreview(value as Preview);
-            }}
-          >
-            <SelectTrigger aria-label="预览页面状态" className="h-8 w-32 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="data">正常数据</SelectItem>
-              <SelectItem value="loading">加载状态</SelectItem>
-              <SelectItem value="error">失败状态</SelectItem>
-              <SelectItem value="forbidden">无权限状态</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <span className="mr-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+          <SlidersHorizontal className="size-3.5" />
+          视图
+        </span>
+        <Select
+          value={density}
+          onValueChange={(value) => {
+            try {
+              setDensity(value === "compact" ? "compact" : "comfortable");
+            } catch {
+              showNotice("浏览器无法保存显示偏好。", true);
+            }
+          }}
+        >
+          <SelectTrigger aria-label="表格密度" className="h-8 w-28 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectLabel>显示密度</SelectLabel>
+              <SelectItem value="comfortable">舒适密度</SelectItem>
+              <SelectItem value="compact">紧凑密度</SelectItem>
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+        <Select
+          value={preview}
+          onValueChange={(value) => {
+            if (["data", "loading", "error", "forbidden"].includes(value))
+              setPreview(value as Preview);
+          }}
+        >
+          <SelectTrigger aria-label="预览页面状态" className="h-8 w-32 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="data">正常数据</SelectItem>
+            <SelectItem value="loading">加载状态</SelectItem>
+            <SelectItem value="error">失败状态</SelectItem>
+            <SelectItem value="forbidden">无权限状态</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
       {notice && (
         <div
@@ -395,8 +577,8 @@ export function ReviewWorkbench() {
           className={cn(
             "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-3 text-sm",
             noticeError
-              ? "border-rose-200 bg-rose-50 text-rose-800"
-              : "border-emerald-100 bg-emerald-50 text-emerald-800",
+              ? "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200"
+              : "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200",
           )}
         >
           {notice}
@@ -408,65 +590,69 @@ export function ReviewWorkbench() {
       <Dialog
         open={editor !== null}
         onOpenChange={(open) => {
-          if (!open) setEditor(null);
+          if (!open) requestCloseEditor();
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent size="md" preventOutsideClose={formDirty}>
           <DialogHeader>
             <DialogTitle>{editor?.mode === "edit" ? "编辑审核记录" : "新建审核记录"}</DialogTitle>
-            <DialogDescription>演示表单 · 必填项已标记，保存到当前浏览器。</DialogDescription>
+            <DialogDescription>请填写客户与审核事项信息，带 * 号为必填项。</DialogDescription>
           </DialogHeader>
           {editor && (
             <ReviewForm
               key={editor.mode === "edit" ? editor.record.id : "new"}
               record={editor.mode === "edit" ? editor.record : undefined}
               onSave={save}
-              onCancel={() => setEditor(null)}
+              onCancel={requestCloseEditor}
+              onDirtyChange={setFormDirty}
             />
           )}
         </DialogContent>
       </Dialog>
+      <ConfirmLeaveDialog open={confirmOpen} onCancel={cancelDiscard} onConfirm={confirmDiscard} />
       <ReviewDetailSheet
         record={detail}
-        onClose={() => setSelected(null)}
+        onClose={() => detailOverlay.close()}
         onEdit={(record) => {
-          setSelected(null);
-          setEditor({ mode: "edit", record });
+          detailOverlay.close();
+          openEditor(record.id, true);
         }}
+        onUpdateStatus={handleStatusUpdate}
       />
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
-        <DialogContent>
+        <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>重置当前浏览器的演示数据？</DialogTitle>
+            <DialogTitle>恢复初始数据？</DialogTitle>
             <DialogDescription>
-              新建和编辑的演示记录将被初始样例替换，列宽和密度偏好保留。
+              当前新增与修改的记录将恢复为初始状态，列宽与显示偏好保持不变。
             </DialogDescription>
           </DialogHeader>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setResetOpen(false)}>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setResetOpen(false)}>
               取消
             </Button>
             <Button
+              size="sm"
               onClick={() => {
                 try {
                   resetReviews();
                   clearFilters();
                   setPreview("data");
+                  detailOverlay.close();
+                  closeEditorImmediate();
                   setResetOpen(false);
-                  setNoticeError(false);
-                  setNotice("已恢复初始演示数据。");
+                  showNotice("已恢复初始数据。");
                 } catch {
-                  setNoticeError(true);
-                  setNotice("重置失败：浏览器本地存储不可用。");
+                  showNotice("重置失败：浏览器本地存储不可用。", true);
                   setResetOpen(false);
                 }
               }}
             >
               确认重置
             </Button>
-          </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </PageContainer>
   );
 }
