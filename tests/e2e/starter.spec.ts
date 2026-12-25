@@ -491,3 +491,42 @@ test("审核详情支持评论发布，审核页支持列表看板切换与组�
   await picker.getByRole("button", { name: /确认选择/ }).click();
   await expect(page.getByText("已关联 2 条记录")).toBeVisible();
 });
+
+test("系统 API 密钥支持创建、启停开关、吊销确认与全局 Toast 提示", async ({ page }) => {
+  await page.goto("/settings/api-keys");
+  await expect(page.getByRole("heading", { name: "系统 API 密钥", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "创建系统密钥" }).click();
+  const createDialog = page.getByRole("dialog");
+  await createDialog.getByLabel("密钥名称").fill("ERP 自动对账");
+  await createDialog.getByRole("button", { name: "创建", exact: true }).click();
+  await expect(createDialog.getByText("密钥已创建")).toBeVisible();
+  await createDialog.getByRole("button", { name: "我已保存" }).click();
+  await expect(page.getByText("ERP 自动对账", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "吊销 ERP 自动对账" }).click();
+  await page.getByRole("button", { name: "确认吊销" }).click();
+  await expect(page.getByText("已吊销").first()).toBeVisible();
+});
+
+test("组件页支持附件预览弹窗、Toast 与就绪探针接口", async ({ page, request }) => {
+  const ready = await request.get("/api/health?mode=ready");
+  expect([200, 503]).toContain(ready.status());
+  const body = (await ready.json()) as {
+    ok: boolean;
+    data: { status: string; checks: { env: { ok: boolean } } };
+  };
+  expect(body.ok).toBe(true);
+  expect(body.data.status).toBe(ready.status() === 200 ? "ready" : "degraded");
+  expect(typeof body.data.checks.env.ok).toBe("boolean");
+
+  await page.goto("/components");
+  await page.getByRole("button", { name: "触发 Toast 提示" }).click();
+  await expect(page.getByText("操作已执行")).toBeVisible();
+
+  await page.getByRole("button", { name: "预览 hecai-logo-horizontal.jpg" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("hecai-logo-horizontal.jpg")).toBeVisible();
+  await dialog.getByRole("button", { name: "放大" }).click();
+  await expect(dialog.getByText("125%")).toBeVisible();
+  await page.keyboard.press("Escape");
+});
