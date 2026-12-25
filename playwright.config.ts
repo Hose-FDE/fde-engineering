@@ -29,6 +29,6 @@ export default defineConfig({
     url: "http://127.0.0.1:3100/api/health",
     reuseExistingServer: false,
     timeout: 60_000,
-    env: { NEXT_TELEMETRY_DISABLED: "1" },
+    env: { APP_RUNTIME_MODE: "demo", NEXT_TELEMETRY_DISABLED: "1" },
   },
 });
