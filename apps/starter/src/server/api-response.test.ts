@@ -7,6 +7,7 @@ import {
   buildSuccessEnvelope,
   parseWithSchema,
   resolveRequestId,
+  runApiHandler,
 } from "./api-response.ts";
 
 test("resolveRequestId accepts safe incoming id or generates UUID", () => {
@@ -38,4 +39,31 @@ test("parseWithSchema throws typed ApiError on invalid input", () => {
     (err: unknown) =>
       err instanceof ApiError && err.status === 400 && err.code === "VALIDATION_ERROR",
   );
+});
+
+test("runApiHandler hides unknown error details and logs them with request id", async () => {
+  const originalError = console.error;
+  const originalSecret = process.env.APP_SESSION_SECRET;
+  const logged: string[] = [];
+  process.env.APP_SESSION_SECRET = "known-secret-value-123456";
+  console.error = (message?: unknown) => logged.push(String(message));
+  try {
+    const response = await runApiHandler(new Headers({ "x-request-id": "req_123456" }), () => {
+      throw new Error("token=known-secret-value-123456 at /app/private/config");
+    });
+    const body = (await response.json()) as {
+      error: { message: string };
+      requestId: string;
+    };
+    assert.equal(response.status, 500);
+    assert.equal(body.error.message, "服务内部错误");
+    assert.equal(body.requestId, "req_123456");
+    assert.equal(logged.length, 1);
+    assert.match(logged[0] ?? "", /req_123456/);
+    assert.doesNotMatch(logged[0] ?? "", /known-secret-value-123456/);
+  } finally {
+    console.error = originalError;
+    if (originalSecret === undefined) delete process.env.APP_SESSION_SECRET;
+    else process.env.APP_SESSION_SECRET = originalSecret;
+  }
 });
