@@ -11,15 +11,16 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-浏览器访问 `http://127.0.0.1:3100`。默认进入审核记录页；还有组件状态目录与工程约定页。健康接口：`GET /api/health`。
+浏览器访问 `http://127.0.0.1:3100`。默认进入审核记录页；侧栏采用一级/二级可展开收起菜单（左下角支持收起/展开侧栏），业务管理下包含审核记录（`/reviews`）与待办中心（`/todos`），系统设置下默认包含组织架构、品牌设置、审计日志、通知中心、扩展与主题、组件与状态及工程约定；顶栏右侧提供站内信消息通知铃铛与外观主题菜单；右上角头像菜单支持进入独立「个人设置」（`/me`）与退出登录。健康接口：`GET /api/health`。
 
 所有客户、人员、记录均为合成演示数据。编辑、新建记录保存到当前浏览器的 localStorage，可用“重置演示”恢复初始数据。不同浏览器不会共享数据。首版没有真实登录、业务后端、公司系统连接或生产数据存储。
 
 ## 首版包含
 
 - 默认前端：Next.js + React + TypeScript strict + Tailwind CSS。
-- 共享 UI：14 个 shadcn/ui 基础控件，PageHeader、FilterBar、ChoiceSelect、StatusPill、DateTimeText、AsyncState 和 TanStack Table v8 DataTable。
-- 审核样板：搜索、状态与日期筛选、列排序 / 显隐 / 选择 / 调宽、分页、密度、详情抽屉、新建与编辑、表单校验和反馈状态。
+- 共享 UI：14 个 shadcn/ui 基础控件，PageContainer、PageHeader、FilterBar、FilterPopover、ChoiceSelect、MultiSelect、Cascader、PasswordInput、DatePicker、DateRangePicker、TimePicker、StatusPill、DateTimeText、AsyncState、ConfirmLeaveDialog、MetricGrid、DetailSection / DescriptionList、ApprovalTimeline / ApprovalActionBar、CommentThread、DataSelector、KanbanBoard、useUrlOverlay、useListUrlState 和升级版 TanStack Table v8 DataTable（页码条、每页条数切换、跳页、简单分页、左右固定列）。
+- 审核样板与待办中心：审核记录支持列表 / 看板视图切换、搜索、状态、双月日期范围选择器与多条件筛选组合，URL 同步分页 / 排序 / 筛选，URL 驱动详情抽屉（`?detail=<id>`）与可热插拔的审批流区块、协作评论与 CSV 导出扩展；待办中心 `/todos` 提供待我审批 / 我发起的 / 已办结 / 抄送我的四视图、或签/会签/投票展示、撤回、委托代理与在途任务批量交接。
+- 系统设置与个人中心：组织架构（多级部门树、主部门/兼任、部门负责人、直属上级环路校验、职位管理与 CSV 预校验导入）、品牌设置（浅色/深色/折叠态 4 种 Logo 变体、租户名称、浏览器标签页图标与名称、全局水印）、审计日志（字段级变更 Diff、敏感字段自动脱敏与 CSV 导出）、通知中心（顶栏铃铛未读/已读站内信 + 渠道/模板/投递记录）及独立个人设置页 `/me`。
 - 质量检查：仓库基础检查、Prettier、ESLint、类型、金额和筛选领域测试、生产构建、Playwright 交互测试。
 - GitHub：CI（代码全量检查 + 纯文档轻量校验）、PR 模板（含文档同步检查）、Issue 模板、`.githooks/` 本地守卫、`.agents/` 协作规则与 `pnpm pr:check` / `pr:create`。远端规则需仓库管理员实际配置。
 
@@ -27,10 +28,13 @@ pnpm dev
 
 ```text
 apps/starter/                  # 可运行 Next.js 样板
-  src/app/                     # 路由与页面薄层
-  src/components/              # 应用布局、组件演示
-  src/features/reviews/        # 业务类型、校验、数据与交互
-packages/ui/                   # 独立于业务和 Next 的共享 UI
+  src/app/                     # 路由与页面薄层（含 /extensions、/settings/*）
+  src/components/              # 应用布局（一级/二级可收起侧栏）、组件演示与资源模块清单
+  src/core/                    # 主题预设、品牌配置、用户档案会话与模块/插槽注册内核
+  src/features/reviews/        # 业务类型、校验、数据、交互与审批/导出扩展
+  src/features/settings/       # 通讯录设置与品牌设置
+  src/features/extensions/     # 扩展与主题控制台
+packages/ui/                   # 独立于业务和 Next 的共享 UI 与通用业务区块
 configs/typescript/            # 严格类型配置
 scripts/                       # 仓库检查
 tests/e2e/                     # 浏览器验收
@@ -64,7 +68,8 @@ E2E 会启动 `pnpm start`，须先构建；3100 端口应空闲。截图和失�
 2. [工程与组件规范](docs/04-工程与组件规范.md)
 3. [GitHub 协作与项目接入](docs/05-GitHub协作与项目接入.md)
 4. [首版验收与演进](docs/06-首版验收与演进.md)
-5. [参与开发](CONTRIBUTING.md) 与 [AI / 人工协作约定](AGENTS.md)
+5. [页面、扩展与主题架构决策（ADR-002）](docs/07-页面扩展与主题架构决策.md)
+6. [参与开发](CONTRIBUTING.md) 与 [AI / 人工协作约定](AGENTS.md)
 
 历史依据：[项目盘点](docs/01-项目盘点与讨论稿.md)、[组件与开源项目调研](docs/02-组件体系与开源项目借鉴调研.md)。其中“待确认”和 GitHub / GitLab 并重的内容属于早期讨论，当前决定以 ADR 为准。
 

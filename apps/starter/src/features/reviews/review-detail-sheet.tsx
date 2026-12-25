@@ -1,27 +1,36 @@
 "use client";
 
-import { ArrowDownToLine } from "lucide-react";
 import { Button } from "@fde/ui/components/button";
 import { DateTimeText } from "@fde/ui/components/date-time-text";
 import {
+  DescriptionList,
+  DetailHighlightCard,
+  DetailSection,
+} from "@fde/ui/components/detail-section";
+import { Separator } from "@fde/ui/components/separator";
+import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@fde/ui/components/sheet";
 import { StatusPill } from "@fde/ui/components/status-pill";
+import { ExtensionSlot } from "@/core/extensions/extension-runtime";
 import { formatAmount, statuses } from "./domain";
-import type { Review } from "./domain";
+import type { Review, ReviewStatus } from "./domain";
 
 export function ReviewDetailSheet({
   record,
   onClose,
   onEdit,
+  onUpdateStatus,
 }: {
   record?: Review;
   onClose: () => void;
   onEdit: (record: Review) => void;
+  onUpdateStatus: (record: Review, status: ReviewStatus, noteAppend?: string) => void;
 }) {
   return (
     <Sheet
@@ -30,15 +39,14 @@ export function ReviewDetailSheet({
         if (!open) onClose();
       }}
     >
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
-        <SheetHeader className="border-b p-6">
-          <p className="text-xs tracking-wider text-primary">RECORD DETAIL</p>
-          <SheetTitle className="text-xl">{record?.customer}</SheetTitle>
+      <SheetContent size="md">
+        <SheetHeader>
+          <SheetTitle>{record?.customer}</SheetTitle>
           <SheetDescription>{record?.id} · 审核记录详情</SheetDescription>
         </SheetHeader>
         {record && (
-          <div className="space-y-7 p-6">
-            <div className="flex items-center justify-between">
+          <SheetBody>
+            <div className="flex items-center justify-between gap-2">
               <StatusPill tone={statuses[record.status].tone}>
                 {statuses[record.status].label}
               </StatusPill>
@@ -46,41 +54,35 @@ export function ReviewDetailSheet({
                 编辑记录
               </Button>
             </div>
-            <div className="rounded-xl bg-muted p-5">
-              <p className="text-xs text-muted-foreground">审核金额</p>
-              <p className="mt-2 text-3xl font-semibold tabular-nums">
-                {formatAmount(record.amountCents)}
-              </p>
-            </div>
-            <dl className="space-y-5 text-sm">
-              {[
-                ["审核事项", record.subject],
-                ["负责人", record.owner],
-                ["备注", record.note || "暂无备注"],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="mb-1.5 text-xs text-muted-foreground">{label}</dt>
-                  <dd className="break-words leading-6">{value}</dd>
-                </div>
-              ))}
-              <div>
-                <dt className="mb-1.5 text-xs text-muted-foreground">创建时间 · 上海时区</dt>
-                <dd>
-                  <DateTimeText value={record.createdAt} />
-                </dd>
-              </div>
-              <div>
-                <dt className="mb-1.5 text-xs text-muted-foreground">最近更新</dt>
-                <dd>
-                  <DateTimeText value={record.updatedAt} />
-                </dd>
-              </div>
-            </dl>
-            <div className="flex gap-2 rounded-lg border border-dashed p-3 text-xs leading-5 text-muted-foreground">
-              <ArrowDownToLine className="mt-0.5 size-4 shrink-0" />
-              生产项目请在服务端接入鉴权、权限、审计和数据持久化。
-            </div>
-          </div>
+            <DetailHighlightCard label="审核金额" value={formatAmount(record.amountCents)} />
+            <DetailSection title="基础信息">
+              <DescriptionList
+                columns={2}
+                items={[
+                  { id: "subject", label: "审核事项", value: record.subject, span: "full" },
+                  { id: "owner", label: "负责人", value: record.owner },
+                  {
+                    id: "note",
+                    label: "备注",
+                    value: record.note || "暂无备注",
+                    span: "full",
+                  },
+                  {
+                    id: "createdAt",
+                    label: "创建时间 · 上海时区",
+                    value: <DateTimeText value={record.createdAt} />,
+                  },
+                  {
+                    id: "updatedAt",
+                    label: "最近更新",
+                    value: <DateTimeText value={record.updatedAt} />,
+                  },
+                ]}
+              />
+            </DetailSection>
+            <Separator />
+            <ExtensionSlot name="reviews.detail.sections" context={{ record, onUpdateStatus }} />
+          </SheetBody>
         )}
       </SheetContent>
     </Sheet>

@@ -2,7 +2,7 @@
 
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
 import { moneyToCents, parseReviews } from "./domain";
-import type { Review, ReviewInput } from "./domain";
+import type { Review, ReviewInput, ReviewStatus } from "./domain";
 import { initialReviews } from "./fixtures";
 
 const STORAGE_KEY = "fde.demo.reviews.v1";
@@ -29,7 +29,18 @@ export function useReviews() {
     return record;
   };
 
+  const updateReviewStatus = (target: Review, status: ReviewStatus, comment?: string) => {
+    const now = new Date().toISOString();
+    setRecords((previous) =>
+      previous.map((item) => {
+        if (item.id !== target.id) return item;
+        const note = comment ? (item.note ? `${item.note}\n${comment}` : comment) : item.note;
+        return { ...item, status, note: note.slice(0, 500), updatedAt: now };
+      }),
+    );
+  };
+
   const resetReviews = () => setRecords(initialReviews);
 
-  return { records, saveReview, resetReviews };
+  return { records, saveReview, updateReviewStatus, resetReviews };
 }

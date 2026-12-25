@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@fde/ui"],
   poweredByHeader: false,
   reactStrictMode: true,
+  devIndicators: { position: "bottom-right" },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

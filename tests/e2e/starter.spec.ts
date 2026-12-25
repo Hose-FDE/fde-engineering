@@ -3,6 +3,16 @@ import { expect, test } from "@playwright/test";
 test("列表搜索、状态组合与空状态恢复", async ({ page }) => {
   await page.goto("/reviews");
   await expect(page.getByRole("heading", { name: "审核记录", exact: true })).toBeVisible();
+  const reviewsText = await page.locator("body").innerText();
+  for (const forbidden of [
+    "BUSINESS TEMPLATE",
+    "RECORD DETAIL",
+    "GitHub 默认规范",
+    "reviews.detail.sections",
+    "从一致的起点开始",
+  ]) {
+    expect(reviewsText).not.toContain(forbidden);
+  }
   await expect(page.getByRole("row")).toHaveCount(7);
   await page.getByRole("textbox", { name: "搜索审核记录" }).fill("星河");
   await expect(page.getByRole("row")).toHaveCount(3);
@@ -17,6 +27,7 @@ test("列表搜索、状态组合与空状态恢复", async ({ page }) => {
 test("日期范围包含上海当天，倒置日期给出提示", async ({ page }) => {
   await page.goto("/reviews");
   await expect(page.getByRole("row")).toHaveCount(7);
+  await page.getByRole("button", { name: "日期范围" }).click();
   await page.getByLabel("开始日期").fill("2026-12-20");
   await page.getByLabel("结束日期").fill("2026-12-20");
   await expect(page.getByRole("row")).toHaveCount(2);
@@ -24,6 +35,7 @@ test("日期范围包含上海当天，倒置日期给出提示", async ({ page 
   await expect(page.getByRole("region", { name: "审核记录列表" }).getByRole("alert")).toHaveText(
     "开始日期不能晚于结束日期。",
   );
+  await page.keyboard.press("Escape");
 });
 
 test("表格分页、排序、选择与列显隐", async ({ page }) => {
@@ -67,7 +79,7 @@ test("详情、编辑、刷新持久化和重置", async ({ page }) => {
     "星河科技验收版",
   );
   await expect(page.getByRole("cell", { name: "¥1,234.56", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "重置演示" }).click();
+  await page.getByRole("button", { name: "重置数据" }).click();
   await page.getByRole("button", { name: "确认重置" }).click();
   await expect(page.getByRole("button", { name: /查看 .*（RV-202601）详情/ })).toHaveText(
     "星河科技",
@@ -133,7 +145,7 @@ test("加载、失败和无权限预览可返回数据", async ({ page }) => {
   await page.getByRole("combobox", { name: "预览页面状态" }).click();
   await page.getByRole("option", { name: "无权限状态" }).click();
   await expect(page.getByText("暂无查看权限")).toBeVisible();
-  await page.getByRole("button", { name: "返回演示列表" }).click();
+  await page.getByRole("button", { name: "返回列表" }).click();
   await expect(page.getByRole("row")).toHaveCount(7);
 });
 
@@ -208,4 +220,274 @@ test("健康接口成功信封和请求追踪头一致", async ({ request }) => 
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
   expect(response.headers()["x-frame-options"]).toBe("DENY");
   expect(response.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+});
+
+test("URL 覆盖层支持刷新保留与后退关闭，未保存编辑弹窗拦截关闭", async ({ page }) => {
+  await page.goto("/reviews");
+  await page.getByRole("button", { name: /查看 .*（RV-202601）详情/ }).click();
+  await expect(page).toHaveURL(/detail=RV-202601/);
+  await page.reload();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("研发协作平台 · 二期交付", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/detail=/);
+  await expect(sheet).toHaveCount(0);
+
+  await page.getByRole("button", { name: "编辑 RV-202601", exact: true }).click();
+  const editor = page.getByRole("dialog", { name: "编辑审核记录" });
+  await editor.getByLabel("客户名称").fill("未保存临时名称");
+  await page.keyboard.press("Escape");
+  const leaveDialog = page.getByRole("dialog", { name: "放弃未保存的修改？" });
+  await expect(leaveDialog).toBeVisible();
+  await leaveDialog.getByRole("button", { name: "继续编辑" }).click();
+  await expect(editor.getByLabel("客户名称")).toHaveValue("未保存临时名称");
+  await page.keyboard.press("Escape");
+  await leaveDialog.getByRole("button", { name: "放弃修改" }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /查看 .*（RV-202601）详情/ })).toHaveText(
+    "星河科技",
+  );
+});
+
+test("详情抽屉审批扩展支持意见记录与状态更新", async ({ page }) => {
+  await page.goto("/reviews");
+  await page.getByRole("button", { name: /查看 .*（RV-202601）详情/ }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: "审批进度与操作" })).toBeVisible();
+  await sheet.getByLabel(/审批意见/).fill("验收文档已核对");
+  await sheet.getByRole("button", { name: "通过", exact: true }).click();
+  await expect(sheet.getByText("当前状态：已通过")).toBeVisible();
+  await expect(sheet.getByText("验收文档已核对", { exact: true }).first()).toBeVisible();
+});
+
+test("扩展中心支持热插拔启停、主题预设切换与窄屏浏览", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/extensions");
+  await expect(page.getByRole("heading", { name: "扩展与主题", exact: true })).toBeVisible();
+  const extensionsText = await page.locator("body").innerText();
+  for (const forbidden of [
+    "EXTENSIONS & THEME",
+    "借鉴模块化扩展",
+    "reviews.detail.sections",
+    "SKILL.md",
+    "GitHub 默认规范",
+  ]) {
+    expect(extensionsText).not.toContain(forbidden);
+  }
+
+  await page.getByRole("button", { name: "深色", exact: true }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await page.getByRole("button", { name: /岩石灰/ }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme-preset", "slate-neutral");
+
+  await page.getByRole("button", { name: "停用审核审批流区块" }).click();
+  await page.getByRole("link", { name: "审核记录" }).click();
+  await expect(page).toHaveURL(/\/reviews$/);
+  await page.getByRole("button", { name: /查看 .*（RV-202601）详情/ }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("heading", { name: "审批进度与操作" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("侧栏支持一级/二级展开折叠与左下角收起展开", async ({ page }) => {
+  await page.goto("/reviews");
+  const sidebar = page.locator("aside");
+  await expect(sidebar).not.toContainText("v0.2.0");
+  await expect(sidebar).not.toContainText("Asia/Shanghai");
+  await expect(sidebar).not.toContainText("合思交付工作台");
+
+  const settingsToggle = sidebar.getByRole("button", { name: "系统设置" });
+  await expect(settingsToggle).toHaveAttribute("aria-expanded", "true");
+  await expect(sidebar.getByRole("link", { name: "组织架构" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "品牌设置" })).toBeVisible();
+  await settingsToggle.click();
+  await expect(settingsToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(sidebar.getByRole("link", { name: "品牌设置" })).toHaveCount(0);
+  await settingsToggle.click();
+  await expect(sidebar.getByRole("link", { name: "品牌设置" })).toBeVisible();
+
+  await page.getByRole("button", { name: "收起菜单" }).click();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+  await expect(page.getByRole("button", { name: "展开菜单" })).toBeVisible();
+  await page.getByRole("button", { name: "展开菜单" }).click();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "false");
+});
+
+test("品牌设置实时更新左上角 Logo、租户名称及浏览器标签页信息", async ({ page }) => {
+  await page.goto("/settings/branding");
+  await expect(page.getByRole("heading", { name: "品牌设置", exact: true })).toBeVisible();
+  await expect(page.locator("aside[data-collapsed]")).toContainText("合思FDE");
+  await expect(page).toHaveTitle("合思企业工作台");
+
+  await page.getByLabel(/^租户名称/).fill("星河企业云");
+  await page.getByLabel(/浏览器标签页名称/).fill("星河业务后台");
+  await page.getByLabel(/浏览器标签页图标/).fill("/branding/hecai-logo-horizontal.jpg");
+  await page.getByLabel("启用全局页面水印").check();
+  await page.getByRole("button", { name: "保存品牌设置" }).click();
+
+  await expect(page.getByText("品牌设置已保存。")).toBeVisible();
+  await expect(page.locator("aside[data-collapsed]")).toContainText("星河企业云");
+  await expect(page).toHaveTitle("星河业务后台");
+  await expect(page.locator('[data-slot="brand-watermark"]')).toBeAttached();
+  await expect(page.locator('head link[rel="icon"]').first()).toHaveAttribute(
+    "href",
+    "/branding/hecai-logo-horizontal.jpg",
+  );
+
+  await page
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("link", { name: "审核记录" })
+    .click();
+  await expect(page).toHaveTitle("星河业务后台");
+
+  await page
+    .getByRole("navigation", { name: "主导航" })
+    .getByRole("link", { name: "品牌设置" })
+    .click();
+  await page.getByRole("button", { name: "恢复默认" }).click();
+  await expect(page.locator("aside[data-collapsed]")).toContainText("合思FDE");
+  await expect(page).toHaveTitle("合思企业工作台");
+});
+
+test("组织架构支持部门树与批量导入预校验，个人设置支持资料更新与退出登录", async ({ page }) => {
+  await page.goto("/settings/org");
+  await expect(page.getByRole("heading", { name: "组织架构", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "部门目录" })).toContainText("交付中心");
+  await page.getByRole("button", { name: "批量导入" }).click();
+  await page
+    .getByLabel("CSV 导入内容")
+    .fill(
+      "姓名,邮箱,联系电话,部门,职位,是否负责人\n宋明远,song.mingyuan@example.com,138-0013-9000,交付一组,实施顾问,是",
+    );
+  await expect(page.getByText(/可导入 1 行/)).toBeVisible();
+  await page.getByRole("button", { name: /导入有效行/ }).click();
+  await page.getByRole("textbox", { name: "搜索组织成员" }).fill("宋明远");
+  await expect(page.getByRole("row")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "用户菜单" }).click();
+  await page.getByRole("menuitem", { name: "个人设置" }).click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByRole("heading", { name: "个人设置", exact: true })).toBeVisible();
+  await page.getByLabel("姓名").fill("林子安");
+  await page.getByRole("button", { name: "保存资料" }).click();
+  await expect(page.getByRole("button", { name: "用户菜单" })).toContainText("林子安");
+
+  await page.getByRole("tab", { name: "个人 API 密钥" }).click();
+  await page.getByRole("button", { name: "创建密钥" }).click();
+  await page.getByLabel("密钥名称").fill("测试脚本");
+  await page.getByRole("button", { name: "创建", exact: true }).click();
+  await expect(page.getByText("密钥已创建")).toBeVisible();
+  await page.getByRole("button", { name: "我已保存" }).click();
+
+  await page.getByRole("button", { name: "用户菜单" }).click();
+  await page.getByRole("menuitem", { name: "退出登录" }).click();
+  await expect(page.getByRole("button", { name: "登录" })).toBeVisible();
+  await page.getByLabel("登录密码").fill("demo-password");
+  await page.getByRole("button", { name: "登录" }).click();
+  await expect(page.getByRole("heading", { name: "个人设置", exact: true })).toBeVisible();
+});
+
+test("表格支持每页条数切换与 URL 同步，多条件筛选生效", async ({ page }) => {
+  await page.goto("/reviews");
+  await page.getByRole("combobox", { name: "每页条数" }).click();
+  await page.getByRole("option", { name: "10 条/页" }).click();
+  await expect(page).toHaveURL(/pageSize=10/);
+  await expect(page.getByRole("row")).toHaveCount(11);
+  await page.reload();
+  await expect(page.getByRole("row")).toHaveCount(11);
+
+  await page.getByRole("button", { name: "筛选条件" }).click();
+  await page.getByRole("button", { name: "添加条件" }).click();
+  await page.getByPlaceholder("输入条件值…").fill("星河");
+  await page.getByRole("button", { name: "完成", exact: true }).click();
+  await expect(page.getByRole("row")).toHaveCount(3);
+});
+
+test("审计日志支持筛选与敏感字段脱敏 Diff 详情", async ({ page }) => {
+  await page.goto("/settings/audit");
+  await expect(page.getByRole("heading", { name: "审计日志", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "查看 AU-20261220-01 详情" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("字段级变更对比")).toBeVisible();
+  await expect(sheet.getByText("webhookSecret")).toBeVisible();
+  await expect(sheet.getByText("******").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("combobox", { name: "筛选执行结果" }).click();
+  await page.getByRole("option", { name: "拒绝" }).click();
+  await expect(page.getByRole("row")).toHaveCount(2);
+  await expect(page.getByText("沈嘉宁")).toBeVisible();
+});
+
+test("顶栏通知铃铛支持未读已读切换，通知中心支持渠道开关", async ({ page }) => {
+  await page.goto("/reviews");
+  await expect(page.getByTestId("notification-unread-badge")).toHaveText("3");
+  await page.getByRole("button", { name: /消息通知/ }).click();
+  await page.getByRole("button", { name: "全部已读" }).click();
+  await expect(page.getByTestId("notification-unread-badge")).toHaveCount(0);
+  await page.getByRole("link", { name: "通知设置" }).click();
+  await expect(page).toHaveURL(/\/settings\/notifications$/);
+  await expect(page.getByRole("heading", { name: "通知中心", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "启用钉钉机器人" }).click();
+  await expect(page.getByRole("button", { name: "停用钉钉机器人" })).toBeVisible();
+  await page.getByRole("tab", { name: "消息模板" }).click();
+  await expect(page.getByText("APPROVAL_ASSIGNED")).toBeVisible();
+  await page.getByRole("tab", { name: "投递记录" }).click();
+  await expect(page.getByText("SMTP 退信：目标邮箱已冻结")).toBeVisible();
+});
+
+test("待办中心支持四视图切换、审批办结、委托代理与批量交接", async ({ page }) => {
+  await page.goto("/todos");
+  await expect(page.getByRole("heading", { name: "待办中心", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: /待我审批/ })).toContainText("2");
+  await page.getByRole("button", { name: "处理 TD-202601" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel(/审批意见/).fill("会签通过");
+  await sheet.getByRole("button", { name: "通过", exact: true }).click();
+  await expect(page.getByText("任务 TD-202601 已审批通过。")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tab", { name: /待我审批/ })).toContainText("1");
+  await page.getByRole("tab", { name: /已办结/ }).click();
+  await expect(page.getByText("TD-202601", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "委托代理" }).click();
+  await page.getByRole("button", { name: "保存并启用" }).click();
+  await expect(page.getByText(/已启用代理规则/)).toBeVisible();
+
+  await page.getByRole("button", { name: "批量交接" }).click();
+  await page.getByRole("button", { name: /确认交接/ }).click();
+  await expect(page.getByText(/在途任务交接给/)).toBeVisible();
+});
+
+test("审核详情支持评论发布，审核页支持列表看板切换与组件选择器", async ({ page }) => {
+  await page.goto("/reviews");
+  await page.getByRole("button", { name: /查看 .*（RV-202601）详情/ }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading", { name: "协作评论" })).toBeVisible();
+  await sheet.getByLabel("发表评论").fill("请 @周予安 复核金额");
+  await sheet.getByRole("button", { name: "发送评论" }).click();
+  await expect(sheet.getByText("评论已发布。")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "看板", exact: true }).click();
+  await expect(page.locator('[data-slot="kanban-board"]')).toBeVisible();
+  await page.getByRole("button", { name: "移动 星河科技" }).first().click();
+  await page.getByRole("menuitem", { name: "已通过" }).click();
+  await expect(page.getByText(/状态已更新为「已通过」/)).toBeVisible();
+
+  await page.goto("/components");
+  await page.getByRole("button", { name: "选择关联合同" }).click();
+  const picker = page.getByRole("dialog");
+  await picker.getByLabel("搜索可选记录").fill("青禾");
+  await picker.getByLabel(/选择 CT-2602/).check();
+  await picker.getByRole("button", { name: /确认选择/ }).click();
+  await expect(page.getByText("已关联 2 条记录")).toBeVisible();
 });
