@@ -8,19 +8,24 @@ export function GET(request: Request) {
 
   if (mode === "ready") {
     let envOk = true;
-    let envError: string | undefined;
     try {
       parseServerEnv(process.env);
     } catch (error) {
       envOk = false;
-      envError = error instanceof Error ? error.message : "Invalid environment";
+      console.error(
+        JSON.stringify({
+          event: "health.environment_invalid",
+          requestId,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        }),
+      );
     }
     return apiOk(
       {
         status: envOk ? "ready" : "degraded",
         service: "fde-starter",
         checks: {
-          env: envOk ? { ok: true } : { ok: false, message: envError },
+          env: { ok: envOk },
         },
       },
       { requestId, status: envOk ? 200 : 503 },

@@ -113,7 +113,31 @@ export async function runApiHandler<T>(
         details: error.details,
       });
     }
-    const message = error instanceof Error ? error.message : "服务内部错误";
-    return apiFail(500, "INTERNAL_ERROR", message, { requestId });
+    const errorName = error instanceof Error ? error.name : "UnknownError";
+    const errorMessage = error instanceof Error ? redactErrorMessage(error.message) : undefined;
+    console.error(
+      JSON.stringify({
+        event: "api.unhandled_error",
+        requestId,
+        errorName,
+        ...(errorMessage ? { errorMessage } : {}),
+      }),
+    );
+    return apiFail(500, "INTERNAL_ERROR", "服务内部错误", { requestId });
   }
+}
+
+function redactErrorMessage(message: string): string {
+  let redacted = message
+    .replace(/\b(bearer\s+)\S+/gi, "$1[REDACTED]")
+    .replace(
+      /\b(authorization|cookie|password|secret|token|api[_-]?key)\s*([:=])\s*[^\s,;]+/gi,
+      "$1$2[REDACTED]",
+    );
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value && value.length >= 8 && /secret|token|password|api.?key|credential/i.test(name)) {
+      redacted = redacted.replaceAll(value, "[REDACTED]");
+    }
+  }
+  return redacted.slice(0, 500);
 }

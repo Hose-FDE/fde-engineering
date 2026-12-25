@@ -7,14 +7,15 @@ services:
       dockerfile: deploy/Dockerfile
     restart: unless-stopped
     ports:
-      - "${APP_PORT:-3100}:3100"
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3100}:3100"
     environment:
       NODE_ENV: production
+      APP_RUNTIME_MODE: production
       TZ: ${TZ:-Asia/Shanghai}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env}
       APP_SESSION_SECRET: ${APP_SESSION_SECRET:?Set APP_SESSION_SECRET (>=32 chars) in .env}
       APP_CONFIG_ENCRYPTION_KEY: ${APP_CONFIG_ENCRYPTION_KEY:?Set APP_CONFIG_ENCRYPTION_KEY (>=32 chars) in .env}
-      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-true}
+      APP_COOKIE_SECURE: "true"
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       STORAGE_LOCAL_ROOT: /app/storage/uploads
       DATABASE_URL: ${DATABASE_URL:-}
