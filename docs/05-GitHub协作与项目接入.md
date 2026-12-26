@@ -8,14 +8,16 @@
 
 ## 已提供与管理员设置
 
-仓库已提供 `.github/workflows/ci.yml`（对代码变更执行完整 `pnpm verify` 与 Chromium E2E）以及 `.github/workflows/ci-docs.yml`（对纯文档 / 协作规范改动执行轻量仓库与相对链接检查，免装依赖、不编译）。并发新提交取消旧任务；只请求 `contents: read`，不需要公司凭据。
+仓库已提供 `.github/workflows/ci.yml`（对代码变更执行完整 `pnpm verify` 与 Chromium E2E）、`.github/workflows/ci-docs.yml`（对纯文档 / 协作规范改动执行轻量仓库与相对链接检查，免装依赖、不编译）和 `.github/workflows/security.yml`（全量 Git 历史密钥扫描、生产依赖审计）。外部 Action 固定到完整 commit SHA；密钥扫描输出脱敏，依赖审计阻断 high / critical 漏洞。并发新提交取消旧任务；工作流只请求 `contents: read`，不需要公司凭据。
+
+依赖审计例外写在 `.github/dependency-audit-exceptions.json`，每条必须填写包名、公告 ID、理由和 `YYYY-MM-DD` 到期日；过期或已不再命中的例外会让检查失败，修复后应删除。默认不配置例外。`.gitleaks.toml` 仅排除一个已确认的前端 localStorage 键名误报，规则仍覆盖其他路径与凭据；canary 测试会验证命中能阻断且日志不含完整值。Dependabot 每月检查 GitHub Actions 引用更新。
 
 创建 GitHub 远端后，管理员实际设置：
 
 1. 明确仓库归属、可见性和软件许可。需要公开时先检查历史讨论稿中的内部信息。
-2. main ruleset：PR 合并、至少一名评审、要求 quality 检查通过、禁用 force push / 删除，按团队权限设置绕过角色。
+2. main ruleset：PR 合并、至少一名评审、要求 `quality`、`secret-scan`、`dependency-audit` 检查通过、禁用 force push / 删除，按团队权限设置绕过角色。
 3. 配置团队维护者 / CODEOWNERS；不填不存在的账号。
-4. 启用适用的依赖与密钥扫描功能，按组织策略管理 Actions 权限。
+4. 按组织策略管理 Actions 权限；仓库内的依赖审计和密钥扫描由 `security.yml` 执行。
 5. 首次 PR 实际跑通 CI，再把远端平台规则标记为生效。
 
 **以上是管理员待操作项。提交工作流不会自动启用分支保护，也不表示已在 GitHub 成功运行。** 首版交付只在本地验证；远端执行与 Linux 环境需要首次 PR 验证。
