@@ -48,6 +48,7 @@ import { useListUrlState } from "@fde/ui/lib/use-list-url-state";
 import { useUrlOverlay } from "@fde/ui/lib/use-url-overlay";
 import { cn } from "@fde/ui/lib/utils";
 import { ExtensionSlot } from "@/core/extensions/extension-runtime";
+import { useSetup } from "@/core/setup/setup-provider";
 import { useAppTheme } from "@/core/theme/theme-provider";
 import { filterReviews, formatAmount, statuses } from "./domain";
 import type { Review, ReviewFilters, ReviewInput, ReviewStatus } from "./domain";
@@ -78,6 +79,7 @@ const REVIEW_FILTER_FIELDS: FilterFieldDef[] = [
 
 export function ReviewWorkbench() {
   const { records, saveReview, updateReviewStatus, resetReviews } = useReviews();
+  const { isDemo } = useSetup();
   const { density, setDensity } = useAppTheme();
   const detailOverlay = useUrlOverlay("detail");
   const editorOverlay = useUrlOverlay("editor");
@@ -362,10 +364,12 @@ export function ReviewWorkbench() {
         title="审核记录"
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
-              <RotateCcw className="size-3.5" />
-              重置数据
-            </Button>
+            {isDemo && (
+              <Button variant="outline" size="sm" onClick={() => setResetOpen(true)}>
+                <RotateCcw className="size-3.5" />
+                重置数据
+              </Button>
+            )}
             <Button size="sm" onClick={() => openEditor("new")}>
               <Plus className="size-3.5" />
               新建记录

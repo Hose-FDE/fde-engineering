@@ -39,6 +39,7 @@ import {
 } from "@fde/ui/components/sheet";
 import { StatusPill } from "@fde/ui/components/status-pill";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { useSetup } from "@/core/setup/setup-provider";
 import { cn } from "@fde/ui/lib/utils";
 import {
   AUDIT_ACTION_LABELS,
@@ -54,9 +55,15 @@ import {
 import type { AuditAction, AuditFilters, AuditLogEntry, AuditResult } from "./audit-domain";
 
 const getRowId = (row: AuditLogEntry) => row.id;
+const EMPTY_LOGS: AuditLogEntry[] = [];
 
 export function AuditSettings() {
-  const [logs] = useStoredValue(AUDIT_LOGS_STORAGE_KEY, initialAuditLogs, parseAuditLogs);
+  const { isDemo } = useSetup();
+  const [logs] = useStoredValue(
+    AUDIT_LOGS_STORAGE_KEY,
+    isDemo ? initialAuditLogs : EMPTY_LOGS,
+    parseAuditLogs,
+  );
   const [filters, setFilters] = useState<AuditFilters>(emptyAuditFilters);
   const [selected, setSelected] = useState<AuditLogEntry | null>(null);
   const [notice, setNotice] = useState("");

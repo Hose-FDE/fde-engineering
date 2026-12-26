@@ -34,6 +34,7 @@ import { Switch } from "@fde/ui/components/switch";
 import { useToast } from "@fde/ui/components/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@fde/ui/components/tooltip";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { useSetup } from "@/core/setup/setup-provider";
 import {
   SYSTEM_API_KEYS_STORAGE_KEY,
   createClientKeyPreview,
@@ -44,12 +45,14 @@ import {
 import type { ApiKeyScope, SystemApiKey } from "./api-keys-domain";
 
 const getRowId = (row: SystemApiKey) => row.id;
+const EMPTY_KEYS: SystemApiKey[] = [];
 
 export function ApiKeysSettings() {
   const { toast } = useToast();
+  const { isDemo } = useSetup();
   const [keys, setKeys] = useStoredValue(
     SYSTEM_API_KEYS_STORAGE_KEY,
-    initialSystemApiKeys,
+    isDemo ? initialSystemApiKeys : EMPTY_KEYS,
     parseSystemApiKeys,
   );
   const [createOpen, setCreateOpen] = useState(false);

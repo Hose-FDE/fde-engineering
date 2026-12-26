@@ -1,15 +1,22 @@
 "use client";
 
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { useSetup } from "@/core/setup/setup-provider";
 import { moneyToCents, parseReviews } from "./domain";
 import type { Review, ReviewInput, ReviewStatus } from "./domain";
 import { initialReviews } from "./fixtures";
 
 const STORAGE_KEY = "fde.demo.reviews.v1";
+const EMPTY_REVIEWS: Review[] = [];
 
-/** 审核记录演示数据层；接入真实后端时仅需替换此 Hook 的读写实现。 */
+/** 审核记录数据层；clean 模式默认空列表，接入真实后端时替换此 Hook 的读写实现。 */
 export function useReviews() {
-  const [records, setRecords] = useStoredValue(STORAGE_KEY, initialReviews, parseReviews);
+  const { isDemo } = useSetup();
+  const [records, setRecords] = useStoredValue(
+    STORAGE_KEY,
+    isDemo ? initialReviews : EMPTY_REVIEWS,
+    parseReviews,
+  );
 
   const saveReview = (input: ReviewInput, editing?: Review) => {
     const now = new Date().toISOString();
@@ -40,7 +47,7 @@ export function useReviews() {
     );
   };
 
-  const resetReviews = () => setRecords(initialReviews);
+  const resetReviews = () => setRecords(isDemo ? initialReviews : EMPTY_REVIEWS);
 
   return { records, saveReview, updateReviewStatus, resetReviews };
 }

@@ -14,6 +14,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/starter/node_modules ./apps/starter/node_modules
 COPY --from=deps /app/packages/ui/node_modules ./packages/ui/node_modules
 COPY . .
+ARG NEXT_PUBLIC_SEED_MODE=clean
+ENV NEXT_PUBLIC_SEED_MODE=${NEXT_PUBLIC_SEED_MODE}
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 

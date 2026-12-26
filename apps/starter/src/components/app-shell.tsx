@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   Briefcase,
   ChevronDown,
@@ -28,6 +28,7 @@ import { BrandHeadSync, BrandWatermark, useBrand } from "@/core/brand/brand-prov
 import { DEFAULT_BRAND_SETTINGS, resolveBrandLogo } from "@/core/brand/brand-settings";
 import { ExtensionSlot, useExtensions } from "@/core/extensions/extension-runtime";
 import type { NavGroupId } from "@/core/extensions/types";
+import { useSetup } from "@/core/setup/setup-provider";
 import { useAppTheme } from "@/core/theme/theme-provider";
 import { SignInScreen, UserMenu } from "@/core/user/user-menu";
 import { useCurrentUser } from "@/core/user/user-provider";
@@ -227,11 +228,34 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     parseCollapsed,
   );
   const path = usePathname();
+  const router = useRouter();
   const { resolveRouteMeta } = useExtensions();
   const { signedIn, profile } = useCurrentUser();
   const { brand } = useBrand();
+  const { isClean, initialized } = useSetup();
+  const needsSetupRedirect = isClean && !initialized && path !== "/setup";
+
+  useEffect(() => {
+    if (needsSetupRedirect) {
+      router.replace("/setup");
+    }
+  }, [needsSetupRedirect, router]);
+
   const current =
     path === "/me" ? { groupTitle: "个人中心", title: "个人设置" } : resolveRouteMeta(path);
+
+  if (path === "/setup") {
+    return (
+      <>
+        <BrandHeadSync />
+        {children}
+      </>
+    );
+  }
+
+  if (needsSetupRedirect) {
+    return <BrandHeadSync />;
+  }
 
   if (!signedIn) {
     return (
