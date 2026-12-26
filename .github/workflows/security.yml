@@ -32,14 +32,10 @@ jobs:
           run: false
           generate-summary: false
       - name: Verify secret scanner with clean and canary fixtures
-        env:
-          GITLEAKS_BIN: ${{ steps.gitleaks.outputs.gitleaks-bin }}
         run: node scripts/check-secret-scan.mjs
       - name: Scan repository history with redacted output
-        env:
-          GITLEAKS_BIN: ${{ steps.gitleaks.outputs.gitleaks-bin }}
         run: |
-          "$GITLEAKS_BIN" git --config .gitleaks.toml --redact=100 --exit-code 1 --no-banner --log-level error .
+          gitleaks git --config .gitleaks.toml --redact=100 --exit-code 1 --no-banner --log-level error .
 
   dependency-audit:
     name: dependency-audit
