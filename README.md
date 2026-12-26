@@ -19,7 +19,7 @@ pnpm dev
 
 - 默认前端：Next.js + React + TypeScript strict + Tailwind CSS。
 - 共享 UI：14 个 shadcn/ui 基础控件及扩展控件（Switch、Alert、Progress、Tooltip、Popover、ToastProvider/useToast），PageContainer、PageHeader、FilterBar、FilterPopover、ChoiceSelect、MultiSelect、Cascader、PasswordInput、DatePicker、DateRangePicker、TimePicker、StatusPill、DateTimeText、AsyncState、ConfirmDialog、ConfirmLeaveDialog、MetricGrid、DetailSection / DescriptionList、ApprovalTimeline / ApprovalActionBar、CommentThread、DataSelector、KanbanBoard、FileDropzone / AttachmentList、FilePreviewDialog、AuthShell、useUrlOverlay、useListUrlState 和升级版 TanStack Table v8 DataTable。
-- 平台层与安全基线（`apps/starter/src/server/`）：Zod 环境变量校验（`env.ts`，生产配置在 Next.js 启动阶段校验）、AES-256-GCM 密文与脱敏工具（`crypto.ts`）、压缩包防炸弹与 SSRF 防护（`upload-security.ts`）、滑动窗口限流（`rate-limit.ts`）、统一 API 信封与 `apiFetch`、Auth/Session/`x-api-key` 校验契约、存储源与短时签名下载契约、`/api/health?mode=ready` 就绪探针与系统 API 密钥管理 `/settings/api-keys`。
+- 平台层与安全基线（`apps/starter/src/server/`）：Zod 环境变量校验（`env.ts`，生产配置在 Next.js 启动阶段校验）、AES-256-GCM 密文与脱敏工具（`crypto.ts`）、压缩包防炸弹与 SSRF 防护（`upload-security.ts`）、滑动窗口限流（`rate-limit.ts`）、统一 API 信封与 `apiFetch`、Auth/Session/`x-api-key` 契约及请求级身份、权限、租户、资源归属和同源写入守卫（`request-auth.ts`）、存储源与短时签名下载契约、`/api/health?mode=ready` 就绪探针与系统 API 密钥管理 `/settings/api-keys`。
 - 审核样板与待办中心：审核记录支持列表 / 看板视图切换、搜索、状态、双月日期范围选择器与多条件筛选组合，URL 同步分页 / 排序 / 筛选，URL 驱动详情抽屉（`?detail=<id>`）与可热插拔的审批流区块、协作评论与 CSV 导出扩展；待办中心 `/todos` 提供待我审批 / 我发起的 / 已办结 / 抄送我的四视图、或签/会签/投票展示、撤回、委托代理与在途任务批量交接。
 - 系统设置与个人中心：组织架构（多级部门树、主部门/兼任、部门负责人、直属上级环路校验、职位管理与 CSV 预校验导入）、品牌设置（浅色/深色/折叠态 4 种 Logo 变体、租户名称、浏览器标签页图标与名称、全局水印）、审计日志（字段级变更 Diff、敏感字段自动脱敏与 CSV 导出）、通知中心（顶栏铃铛未读/已读站内信 + 渠道/模板/投递记录）及独立个人设置页 `/me`。
 - 质量检查：仓库基础检查、Prettier、ESLint、类型、金额和筛选领域测试、生产构建、Playwright 交互测试。
