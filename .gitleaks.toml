@@ -1,0 +1,12 @@
+title = "FDE secret scanning"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+targetRules = ["generic-api-key"]
+description = "The frontend audit storage key is a non-secret identifier."
+condition = "AND"
+regexTarget = "line"
+regexes = ['''storageKey="fde\.ui\.[^"]+\.v1"''']
+paths = ['''^apps/starter/src/features/settings/notifications-settings\.tsx$''']
