@@ -19,11 +19,7 @@ test("hashPassword and verifyPassword use scrypt with timingSafeEqual", () => {
 });
 
 test("session token round-trip and expiration enforcement", () => {
-  const token = createSessionToken(
-    { uid: "u-1", name: "林知远", permissions: ["reviews:read"] },
-    SECRET,
-    { ttlMs: 5000, nowMs: 1000 },
-  );
+  const token = createSessionToken({ uid: "u-1" }, SECRET, { ttlMs: 5000, nowMs: 1000 });
   const valid = verifySessionToken(token, SECRET, 3000);
   assert.equal(valid?.uid, "u-1");
   assert.equal(verifySessionToken(token, SECRET, 7000), null);

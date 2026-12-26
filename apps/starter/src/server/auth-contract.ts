@@ -3,8 +3,6 @@ import { sha256Hex } from "./crypto.ts";
 
 export type SessionPayload = {
   uid: string;
-  name?: string;
-  permissions?: readonly string[];
   exp: number;
 };
 
@@ -45,7 +43,7 @@ function assertSigningSecret(secret: string): void {
 }
 
 export function createSessionToken(
-  user: Omit<SessionPayload, "exp">,
+  user: Pick<SessionPayload, "uid">,
   secret: string,
   options: { ttlMs?: number; nowMs?: number } = {},
 ): string {
@@ -81,8 +79,6 @@ export function verifySessionToken(
     }
     return {
       uid: parsed.uid,
-      name: parsed.name,
-      permissions: parsed.permissions,
       exp: parsed.exp,
     };
   } catch {
