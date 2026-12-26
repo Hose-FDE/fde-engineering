@@ -45,6 +45,7 @@ import {
 import { StatusPill } from "@fde/ui/components/status-pill";
 import { Tabs, TabsList, TabsTrigger } from "@fde/ui/components/tabs";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { useSetup } from "@/core/setup/setup-provider";
 import { useCurrentUser } from "@/core/user/user-provider";
 import {
   APPROVAL_MODE_LABELS,
@@ -73,19 +74,22 @@ const BOX_TABS: ReadonlyArray<{ id: TodoBox; label: string }> = [
 ];
 
 const getRowId = (row: TodoTask) => row.id;
+const EMPTY_TASKS: TodoTask[] = [];
+const EMPTY_DELEGATIONS: ReturnType<typeof parseDelegationRules> = [];
 
 export function TodoCenter() {
   const { profile } = useCurrentUser();
+  const { isDemo } = useSetup();
   const currentUser = profile.name;
 
   const [tasks, setTasks] = useStoredValue(
     TODO_TASKS_STORAGE_KEY,
-    initialTodoTasks,
+    isDemo ? initialTodoTasks : EMPTY_TASKS,
     parseTodoTasks,
   );
   const [delegations, setDelegations] = useStoredValue(
     TODO_DELEGATIONS_STORAGE_KEY,
-    initialDelegationRules,
+    isDemo ? initialDelegationRules : EMPTY_DELEGATIONS,
     parseDelegationRules,
   );
 
@@ -327,18 +331,20 @@ export function TodoCenter() {
               <UserCheck className="size-3.5" />
               委托代理
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setTasks(initialTodoTasks);
-                setNotice("待办列表已重置为初始状态。");
-              }}
-            >
-              <RotateCcw className="size-3.5" />
-              重置
-            </Button>
+            {isDemo && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setTasks(initialTodoTasks);
+                  setNotice("待办列表已重置为初始状态。");
+                }}
+              >
+                <RotateCcw className="size-3.5" />
+                重置
+              </Button>
+            )}
           </>
         }
       />

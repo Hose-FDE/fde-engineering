@@ -9,6 +9,7 @@ import { Button } from "@fde/ui/components/button";
 import { DateTimeText } from "@fde/ui/components/date-time-text";
 import { Tabs, TabsList, TabsTrigger } from "@fde/ui/components/tabs";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { useSetup } from "@/core/setup/setup-provider";
 import { cn } from "@fde/ui/lib/utils";
 import {
   NOTIFICATION_CATEGORY_META,
@@ -21,12 +22,15 @@ import {
   parseNotifications,
 } from "./notifications-domain";
 
+const EMPTY_NOTIFS: ReturnType<typeof parseNotifications> = [];
+
 export function NotificationBellAction() {
+  const { isDemo } = useSetup();
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<"unread" | "all">("unread");
   const [items, setItems] = useStoredValue(
     NOTIFICATIONS_STORAGE_KEY,
-    initialNotifications,
+    isDemo ? initialNotifications : EMPTY_NOTIFS,
     parseNotifications,
   );
 

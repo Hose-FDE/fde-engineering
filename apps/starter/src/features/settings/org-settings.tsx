@@ -46,6 +46,7 @@ import {
 import { StatusPill } from "@fde/ui/components/status-pill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fde/ui/components/tabs";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { useSetup } from "@/core/setup/setup-provider";
 import { cn } from "@fde/ui/lib/utils";
 import {
   ORG_CSV_TEMPLATE,
@@ -88,21 +89,25 @@ function toCascaderOptions(nodes: DepartmentTreeItem[]): CascaderOption[] {
 
 const getMemberRowId = (row: OrgMember) => row.id;
 const getPositionRowId = (row: Position) => row.id;
+const EMPTY_DEPTS: DepartmentNode[] = [];
+const EMPTY_POSITIONS: Position[] = [];
+const EMPTY_MEMBERS: OrgMember[] = [];
 
 export function OrgSettings() {
+  const { isDemo } = useSetup();
   const [departments, setDepartments] = useStoredValue(
     ORG_DEPTS_STORAGE_KEY,
-    initialDepartments,
+    isDemo ? initialDepartments : EMPTY_DEPTS,
     parseDepartments,
   );
   const [positions, setPositions] = useStoredValue(
     ORG_POSITIONS_STORAGE_KEY,
-    initialPositions,
+    isDemo ? initialPositions : EMPTY_POSITIONS,
     parsePositions,
   );
   const [members, setMembers] = useStoredValue(
     ORG_MEMBERS_STORAGE_KEY,
-    initialOrgMembers,
+    isDemo ? initialOrgMembers : EMPTY_MEMBERS,
     parseOrgMembers,
   );
 
@@ -569,20 +574,22 @@ export function OrgSettings() {
         description="维护多级部门树、成员主部门与兼任任职、部门负责人、直属上级及职位库。"
         actions={
           <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setDepartments(initialDepartments);
-                setPositions(initialPositions);
-                setMembers(initialOrgMembers);
-                setSelectedDeptId("all");
-                showNotice("已恢复默认组织架构数据。");
-              }}
-            >
-              <RotateCcw className="size-4" />
-              重置数据
-            </Button>
+            {isDemo && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setDepartments(initialDepartments);
+                  setPositions(initialPositions);
+                  setMembers(initialOrgMembers);
+                  setSelectedDeptId("all");
+                  showNotice("已恢复默认组织架构数据。");
+                }}
+              >
+                <RotateCcw className="size-4" />
+                重置数据
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

@@ -25,6 +25,7 @@ import { StatusPill } from "@fde/ui/components/status-pill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fde/ui/components/tabs";
 import { Textarea } from "@fde/ui/components/textarea";
 import { useStoredValue } from "@fde/ui/lib/use-stored-value";
+import { useSetup } from "@/core/setup/setup-provider";
 import {
   CHANNELS_STORAGE_KEY,
   CHANNEL_LABELS,
@@ -44,11 +45,18 @@ import type {
 } from "@/core/notifications/notifications-domain";
 
 const getDeliveryRowId = (row: NotificationDeliveryLog) => row.id;
+const EMPTY_DELIVERY_LOGS: NotificationDeliveryLog[] = [];
+const CLEAN_CHANNELS = initialChannels.map((ch) => ({
+  ...ch,
+  enabled: ch.type === "in_app",
+  endpoint: ch.type === "in_app" ? "内建消息中心" : "未配置",
+}));
 
 export function NotificationsSettings() {
+  const { isDemo } = useSetup();
   const [channels, setChannels] = useStoredValue(
     CHANNELS_STORAGE_KEY,
-    initialChannels,
+    isDemo ? initialChannels : CLEAN_CHANNELS,
     parseChannels,
   );
   const [templates, setTemplates] = useStoredValue(
@@ -281,7 +289,7 @@ export function NotificationsSettings() {
         <TabsContent value="logs">
           <div className="overflow-hidden rounded-xl border bg-card shadow-xs">
             <DataTable
-              data={initialDeliveryLogs}
+              data={isDemo ? initialDeliveryLogs : EMPTY_DELIVERY_LOGS}
               columns={deliveryColumns}
               getRowId={getDeliveryRowId}
               storageKey="fde.ui.notification-delivery-columns.v1"

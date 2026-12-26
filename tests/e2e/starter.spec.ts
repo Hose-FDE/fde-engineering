@@ -530,3 +530,27 @@ test("组件页支持附件预览弹窗、Toast 与就绪探针接口", async ({
   await expect(dialog.getByText("125%")).toBeVisible();
   await page.keyboard.press("Escape");
 });
+
+test("初始化向导支持环境检测、纯净模式初始化、隐藏重置按钮与页面锁定", async ({ page }) => {
+  await page.goto("/setup");
+  await expect(page.getByRole("heading", { name: "系统初始化", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "检测环境状态" }).click();
+  await expect(page.getByText(/环境检测通过|环境部分就绪/)).toBeVisible();
+
+  await page.getByLabel("租户名称").fill("云栖科技");
+  await page.getByLabel("浏览器标签页名称").fill("云栖企业台");
+  await page.getByLabel("根部门名称").fill("云栖总部");
+  await page.getByLabel("管理员姓名").fill("林序言");
+  await page.getByLabel("管理员邮箱").fill("admin@yunqi.example.com");
+  await page.getByLabel("管理员密码").fill("StrongPass!2026");
+  await page.getByRole("radio", { name: /纯净模式/ }).check();
+  await page.getByRole("button", { name: "完成初始化并进入工作台" }).click();
+
+  await expect(page).toHaveURL(/\/reviews$/);
+  await expect(page.locator("aside[data-collapsed]")).toContainText("云栖科技");
+  await expect(page).toHaveTitle("云栖企业台");
+  await expect(page.getByRole("button", { name: "重置数据" })).toHaveCount(0);
+
+  await page.goto("/setup");
+  await expect(page.getByRole("heading", { name: "系统已完成初始化", exact: true })).toBeVisible();
+});
