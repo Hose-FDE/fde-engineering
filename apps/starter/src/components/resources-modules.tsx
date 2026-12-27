@@ -3,6 +3,12 @@
 import { BookOpen, Boxes } from "lucide-react";
 import { defineFeatureModule } from "@/core/extensions/types";
 
+const PLATFORM_STANDARDS_SECTION = {
+  id: "platform-standards",
+  title: "平台与规范",
+  order: 30,
+} as const;
+
 export const componentsModule = defineFeatureModule({
   id: "resource-components",
   name: "组件与状态目录",
@@ -15,7 +21,8 @@ export const componentsModule = defineFeatureModule({
       path: "/components",
       title: "组件与状态",
       groupId: "settings",
-      order: 40,
+      section: PLATFORM_STANDARDS_SECTION,
+      order: 20,
       icon: Boxes,
     },
   ],
@@ -33,7 +40,8 @@ export const standardsModule = defineFeatureModule({
       path: "/standards",
       title: "工程约定",
       groupId: "settings",
-      order: 50,
+      section: PLATFORM_STANDARDS_SECTION,
+      order: 30,
       icon: BookOpen,
     },
   ],

@@ -1,7 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Check, CheckCheck, ClipboardList, Clock3, Info, Plus, ShieldCheck } from "lucide-react";
+import {
+  Bell,
+  Building2,
+  Check,
+  CheckCheck,
+  ClipboardList,
+  Clock3,
+  Info,
+  KeyRound,
+  Network,
+  Plus,
+  ShieldCheck,
+} from "lucide-react";
 import {
   Cascader,
   FilterPopover,
@@ -38,6 +50,8 @@ import { MetricGrid } from "@fde/ui/components/metric-grid";
 import { PageContainer } from "@fde/ui/components/page-container";
 import { PageHeader } from "@fde/ui/components/page-header";
 import { Progress } from "@fde/ui/components/progress";
+import { SettingsShell } from "@fde/ui/components/settings-shell";
+import type { SettingsShellSection } from "@fde/ui/components/settings-shell";
 import { StatusPill } from "@fde/ui/components/status-pill";
 import { Switch } from "@fde/ui/components/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fde/ui/components/tabs";
@@ -243,9 +257,30 @@ const initialDemoComments: CommentItem[] = [
   },
 ];
 
+const settingsPreviewSections: readonly SettingsShellSection[] = [
+  {
+    id: "org-brand",
+    title: "组织与品牌",
+    items: [
+      { id: "org", label: "组织架构", icon: Network },
+      { id: "branding", label: "品牌设置", icon: Building2 },
+    ],
+  },
+  {
+    id: "integration-security",
+    title: "集成与安全",
+    items: [
+      { id: "notifications", label: "通知中心", icon: Bell },
+      { id: "api-keys", label: "API 密钥", icon: KeyRound },
+      { id: "audit", label: "审计日志", icon: ShieldCheck },
+    ],
+  },
+];
+
 export function ComponentCatalog() {
   const { toast } = useToast();
   const [owner, setOwner] = useState("");
+  const [settingsPreviewId, setSettingsPreviewId] = useState("org");
   const [switchEnabled, setSwitchEnabled] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState<PreviewFileInfo | null>(null);
@@ -730,6 +765,36 @@ export function ComponentCatalog() {
             if (!open) setPreviewFile(null);
           }}
         />
+      </section>
+
+      <section className="rounded-lg border bg-card p-5 shadow-xs sm:p-6">
+        <div className="mb-4">
+          <h2 className="text-base font-semibold">设置中心布局</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            当系统设置超过 8 项时，主侧栏保留单一入口，进入设置区后使用按语义分组的双栏导航。
+          </p>
+        </div>
+        <div className="rounded-lg border bg-background p-4">
+          <SettingsShell
+            title="系统设置"
+            navLabel="示例设置目录"
+            sections={settingsPreviewSections}
+            activeId={settingsPreviewId}
+            onSelect={(item) => setSettingsPreviewId(item.id)}
+          >
+            <div className="rounded-md border bg-card p-4 text-xs">
+              <div className="font-medium text-foreground">
+                当前分区：
+                {settingsPreviewSections
+                  .flatMap((section) => section.items)
+                  .find((item) => item.id === settingsPreviewId)?.label ?? "组织架构"}
+              </div>
+              <p className="mt-1 text-muted-foreground">
+                桌面端固定分组副栏，窄屏自动切换为横向滚动条；不额外占用主侧栏缩进宽度。
+              </p>
+            </div>
+          </SettingsShell>
+        </div>
       </section>
     </PageContainer>
   );

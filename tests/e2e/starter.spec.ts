@@ -554,3 +554,26 @@ test("初始化向导支持环境检测、纯净模式初始化、隐藏重置�
   await page.goto("/setup");
   await expect(page.getByRole("heading", { name: "系统已完成初始化", exact: true })).toBeVisible();
 });
+
+test("侧栏分组小标题、三级面包屑与设置中心双栏预览正常", async ({ page }) => {
+  await page.goto("/settings/org");
+  const sidebar = page.locator("aside");
+  await expect(sidebar.getByText("组织与品牌", { exact: true })).toBeVisible();
+  await expect(sidebar.getByText("集成与安全", { exact: true })).toBeVisible();
+  await expect(sidebar.getByText("平台与规范", { exact: true })).toBeVisible();
+  await expect(page.locator("header").first()).toContainText("组织与品牌");
+
+  await page.getByRole("button", { name: "收起菜单" }).click();
+  await sidebar.getByRole("button", { name: "系统设置" }).click();
+  const flyout = page.getByRole("menu");
+  await expect(flyout.getByText("组织与品牌", { exact: true })).toBeVisible();
+  await expect(flyout.getByText("集成与安全", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "展开菜单" }).click();
+
+  await page.goto("/components");
+  const settingsNav = page.getByRole("navigation", { name: "示例设置目录" }).last();
+  await expect(settingsNav).toBeVisible();
+  await settingsNav.getByRole("button", { name: "API 密钥" }).click();
+  await expect(page.getByText("当前分区：API 密钥")).toBeVisible();
+});

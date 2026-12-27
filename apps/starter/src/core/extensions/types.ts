@@ -53,6 +53,12 @@ export const SLOT_CATALOG: readonly SlotMeta[] = [
   },
 ] as const;
 
+export type NavSectionMeta = {
+  id: string;
+  title: string;
+  order: number;
+};
+
 export type AppRouteDefinition = {
   id: string;
   path: string;
@@ -60,6 +66,8 @@ export type AppRouteDefinition = {
   groupId: NavGroupId;
   order: number;
   icon?: ComponentType<{ className?: string }>;
+  /** 可选二级分组小标题：用于在侧栏或 SettingsShell 内按语义归类，避免平铺过长而不增加缩进层级。 */
+  section?: NavSectionMeta;
 };
 
 export type SlotContribution<S extends SlotName = SlotName> = {

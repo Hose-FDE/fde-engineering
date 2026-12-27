@@ -15,6 +15,7 @@ import type { FeatureModuleDefinition, SlotContextMap, SlotName } from "./types"
 
 type ResolvedNavTitle = {
   groupTitle: string;
+  sectionTitle?: string;
   title: string;
 };
 
@@ -89,7 +90,11 @@ export function ExtensionProvider({
     (pathname: string): ResolvedNavTitle => {
       const matched = registry.resolveRoute(pathname);
       if (!matched) return { groupTitle: "工作空间", title: "工作台" };
-      return { groupTitle: matched.groupTitle, title: matched.title };
+      return {
+        groupTitle: matched.groupTitle,
+        ...(matched.sectionTitle ? { sectionTitle: matched.sectionTitle } : {}),
+        title: matched.title,
+      };
     },
     [registry],
   );

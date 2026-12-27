@@ -42,16 +42,51 @@ export type RegisteredSlotItem = SlotContribution & {
   moduleName: string;
 };
 
+export type NavigationSection = {
+  id: string;
+  title: string | null;
+  order: number;
+  items: (AppRouteDefinition & { moduleId: string })[];
+};
+
 export type NavigationGroup = {
   id: NavGroupId;
   title: string;
   items: (AppRouteDefinition & { moduleId: string })[];
+  sections: NavigationSection[];
 };
 
 export type ResolvedRouteInfo = AppRouteDefinition & {
   moduleId: string;
   groupTitle: string;
+  sectionTitle?: string;
 };
+
+const DEFAULT_SECTION_ID = "__default";
+
+function groupRoutesIntoSections(
+  routes: (AppRouteDefinition & { moduleId: string })[],
+): NavigationSection[] {
+  const bucket = new Map<string, NavigationSection>();
+  for (const route of routes) {
+    const id = route.section?.id ?? DEFAULT_SECTION_ID;
+    const title = route.section?.title ?? null;
+    const order = route.section?.order ?? Number.NEGATIVE_INFINITY;
+    const existing = bucket.get(id);
+    if (existing) {
+      existing.items.push(route);
+      if (order < existing.order) existing.order = order;
+    } else {
+      bucket.set(id, { id, title, order, items: [route] });
+    }
+  }
+  return [...bucket.values()]
+    .map((section) => ({
+      ...section,
+      items: section.items.sort((a, b) => a.order - b.order),
+    }))
+    .sort((a, b) => a.order - b.order);
+}
 
 /**
  * 轻量模块与扩展插槽注册中心（纯逻辑，无 React/Next 依赖）。
@@ -89,11 +124,12 @@ export function createExtensionRegistry(modules: readonly FeatureModuleDefinitio
 
     getNavigationTree(options: { enabledModuleIds: ReadonlySet<string> }): NavigationGroup[] {
       return ORDERED_GROUPS.map((group) => {
-        const items = allRoutes
+        const groupRoutes = allRoutes
           .filter((route) => route.groupId === group.id)
-          .filter((route) => options.enabledModuleIds.has(route.moduleId))
-          .sort((a, b) => a.order - b.order);
-        return { id: group.id, title: group.title, items };
+          .filter((route) => options.enabledModuleIds.has(route.moduleId));
+        const sections = groupRoutesIntoSections(groupRoutes);
+        const items = sections.flatMap((section) => section.items);
+        return { id: group.id, title: group.title, items, sections };
       }).filter((group) => group.items.length > 0);
     },
 
@@ -105,7 +141,11 @@ export function createExtensionRegistry(modules: readonly FeatureModuleDefinitio
           .filter((route) => route.path !== "/" && pathname.startsWith(`${route.path}/`))
           .sort((a, b) => b.path.length - a.path.length)[0];
       if (!matched) return undefined;
-      return { ...matched, groupTitle: groupTitleMap.get(matched.groupId) ?? "工作空间" };
+      return {
+        ...matched,
+        groupTitle: groupTitleMap.get(matched.groupId) ?? "工作空间",
+        ...(matched.section?.title ? { sectionTitle: matched.section.title } : {}),
+      };
     },
 
     getSlotItems(
