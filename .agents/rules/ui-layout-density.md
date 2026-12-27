@@ -41,6 +41,19 @@
    - 统一使用 `Header（shrink-0 border-b）` + `DialogBody` / `SheetBody（min-h-0 flex-1 overflow-y-auto）` + `Footer（shrink-0 border-t）`；禁止在最外层容器上直接写 `overflow-y-auto` 导致标题和按钮滚走。
    - 弹层内主次按钮统一 `size="sm"`；编辑表单脏状态下开启 `preventOutsideClose`，避免点击遮罩丢失输入。
 
+## 导航层级与设置中心规范（方案 A + B）
+
+当「系统设置」或业务分组下超过 **6 项**时，**禁止在 `w-56`（224px）主侧栏内继续增加第 3 级缩进折叠树**，统一按以下分层收口：
+
+1. **方案 B — 侧栏分组小标题（默认，适合 ≤ 10–12 项）**：
+   - 在路由声明 `AppRouteDefinition` 中填写可选 `section: { id, title, order }`（例如 `组织与品牌`、`集成与安全`、`平台与规范`）。
+   - 主侧栏仍保持 **2 级可点击深度**，组内以不可折叠的灰字小标题隔开；收起态浮层菜单同步复用 `DropdownMenuLabel` + `DropdownMenuSeparator`；顶栏面包屑在大屏自动输出 3 段路径（`一级 > 分组 > 页面`）。
+2. **方案 A — 双栏设置中心 `SettingsShell`（适合 ≥ 8–10 项的大型后台）**：
+   - 主侧栏仅保留单个「系统设置」入口，避免平铺过长。
+   - 在 `/settings/layout.tsx` 挂载 `SettingsCenterShell`（底层基于 `@fde/ui/components/settings-shell`），桌面端渲染 `w-44` 分组副栏（使用 `<nav>` 而非第二个 `<aside>`），窄屏自动切换为单行横向滚动条。
+3. **页内二次收口（多模块配置页）**：
+   - 像「外部集成」同时包含多个独立子配置时，优先使用顶部 **Tabs** 分区，避免一屏纵向堆叠多张大卡片。
+
 ## 自查清单（新增或评审页面时）
 
 - [ ] 1440×820 视口下，审核/待办/日志列表首屏是否能看到 ≥ 7 行数据？

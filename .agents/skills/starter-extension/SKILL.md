@@ -38,6 +38,7 @@ export const exampleModule = defineFeatureModule({
       path: "/example",
       title: "示例页面",
       groupId: "business", // "business" | "settings"
+      section: { id: "example-group", title: "示例分组", order: 10 }, // 可选：侧栏分组小标题与面包屑三级路径
       order: 20,
       icon: FileText,
     },
@@ -70,7 +71,8 @@ export const exampleModule = defineFeatureModule({
 - 顶层页面统一包裹 `<PageContainer>`（不要在 Tab 或抽屉内重复包裹），搭配 `<PageHeader>`。
 - 详情抽屉、新建/编辑弹窗优先使用 `@fde/ui/lib/use-url-overlay`（`useUrlOverlay("detail")`），支持分享链接直达、刷新保留与浏览器后退关闭。
 - 可编辑表单配合 `@fde/ui/lib/dirty-guard`（`isDirtySnapshot`）与 `@fde/ui/components/confirm-leave-dialog`（`useDirtyConfirm`、`ConfirmLeaveDialog`）防止误关丢失输入。
-- 复用 `@fde/ui` 业务区块：`MetricGrid`、`DetailHighlightCard`、`DetailSection`、`DescriptionList`、`ApprovalTimeline`、`ApprovalActionBar`。所有区块均为纯展示 + 回调契约，不依赖 Next 路由或业务接口。
+- 复用 `@fde/ui` 业务区块：`MetricGrid`、`DetailHighlightCard`、`DetailSection`、`DescriptionList`、`ApprovalTimeline`、`ApprovalActionBar`、`SettingsShell`。所有区块均为纯展示 + 回调契约，不依赖 Next 路由或业务接口。
+- 导航分层优先采用「侧栏 `section` 分组小标题（方案 B）+ `SettingsShell` / `SettingsCenterShell` 双栏设置中心（方案 A）」，避免在 `w-56` 主侧栏内硬塞三级缩进折叠树（见 [ui-layout-density.md](../../rules/ui-layout-density.md)）。
 - 样式统一使用语义令牌（`bg-card`、`bg-background`、`text-foreground`、`text-muted-foreground`、`bg-accent`、`text-accent-foreground`），禁止硬编码 `bg-white` 或仅适用于浅色模式的文本色。
 - **生产文案约束**：遵守 [ui-production-copy.md](../../rules/ui-production-copy.md)，页面中禁止展示插槽 key、文件路径、架构自述、开源借鉴说明或全大写英文编号眉标。
 

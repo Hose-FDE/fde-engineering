@@ -134,26 +134,35 @@ function NavigationTree({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-48">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                <DropdownMenuLabel className="text-xs font-semibold text-foreground">
                   {group.title}
                 </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {group.items.map(({ path: routePath, title, icon: Icon }) => {
-                  const isActive = path === routePath;
-                  return (
-                    <DropdownMenuItem key={routePath} asChild>
-                      <Link
-                        href={routePath}
-                        onClick={onNavigate}
-                        aria-current={isActive ? "page" : undefined}
-                        className={cn(isActive && "bg-primary/10 font-medium text-primary")}
-                      >
-                        {Icon && <Icon className="size-4" />}
-                        <span>{title}</span>
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
+                {group.sections.map((section, sectionIndex) => (
+                  <div key={section.id}>
+                    {(sectionIndex > 0 || section.title) && <DropdownMenuSeparator />}
+                    {section.title && (
+                      <DropdownMenuLabel className="py-1 text-[11px] font-medium text-muted-foreground">
+                        {section.title}
+                      </DropdownMenuLabel>
+                    )}
+                    {section.items.map(({ path: routePath, title, icon: Icon }) => {
+                      const isActive = path === routePath;
+                      return (
+                        <DropdownMenuItem key={routePath} asChild>
+                          <Link
+                            href={routePath}
+                            onClick={onNavigate}
+                            aria-current={isActive ? "page" : undefined}
+                            className={cn(isActive && "bg-primary/10 font-medium text-primary")}
+                          >
+                            {Icon && <Icon className="size-4" />}
+                            <span>{title}</span>
+                          </Link>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </div>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
           );
@@ -190,27 +199,36 @@ function NavigationTree({
               />
             </button>
             {isOpen && (
-              <div className="ml-3.5 space-y-0.5 border-l border-border pl-2.5">
-                {group.items.map(({ path: routePath, title, icon: Icon }) => {
-                  const isActive = path === routePath;
-                  return (
-                    <Link
-                      key={routePath}
-                      href={routePath}
-                      onClick={onNavigate}
-                      aria-current={isActive ? "page" : undefined}
-                      className={cn(
-                        "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
-                        isActive
-                          ? "bg-primary/10 font-medium text-primary"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                      )}
-                    >
-                      {Icon && <Icon className="size-3.5 shrink-0" />}
-                      <span className="truncate">{title}</span>
-                    </Link>
-                  );
-                })}
+              <div className="ml-3.5 space-y-2 border-l border-border pl-2.5">
+                {group.sections.map((section) => (
+                  <div key={section.id} className="space-y-0.5">
+                    {section.title && (
+                      <div className="px-2.5 pt-1 text-[11px] font-medium text-muted-foreground/80">
+                        {section.title}
+                      </div>
+                    )}
+                    {section.items.map(({ path: routePath, title, icon: Icon }) => {
+                      const isActive = path === routePath;
+                      return (
+                        <Link
+                          key={routePath}
+                          href={routePath}
+                          onClick={onNavigate}
+                          aria-current={isActive ? "page" : undefined}
+                          className={cn(
+                            "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors",
+                            isActive
+                              ? "bg-primary/10 font-medium text-primary"
+                              : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          )}
+                        >
+                          {Icon && <Icon className="size-3.5 shrink-0" />}
+                          <span className="truncate">{title}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -338,6 +356,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </SheetContent>
             </Sheet>
             <span className="hidden sm:inline">{current.groupTitle}</span>
+            {current.sectionTitle && (
+              <span className="hidden items-center gap-2 md:inline-flex">
+                <ChevronRight className="size-3" />
+                <span>{current.sectionTitle}</span>
+              </span>
+            )}
             <ChevronRight className="hidden size-3 sm:inline" />
             <span className="truncate font-medium text-foreground">{current.title}</span>
           </div>

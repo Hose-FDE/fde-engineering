@@ -142,3 +142,80 @@ test("resolveRoute 返回二级路由标题与所属一级菜单名称", () => {
   assert.deepEqual(parseDisabledExtensionIds('["a", 123, "", "b"]'), ["a", "b"]);
   assert.deepEqual(parseDisabledExtensionIds("invalid"), []);
 });
+
+test("navigation sections merge by id, sort by order, and expose sectionTitle", () => {
+  const secSecurity = { id: "security", title: "集成与安全", order: 20 };
+  const secOrg = { id: "org", title: "组织与品牌", order: 10 };
+  const registry = createExtensionRegistry([
+    {
+      id: "m-sec",
+      name: "安全模块",
+      version: "1.0.0",
+      description: "",
+      kind: "core",
+      routes: [
+        {
+          id: "r-audit",
+          path: "/settings/audit",
+          title: "审计日志",
+          groupId: "settings",
+          section: secSecurity,
+          order: 30,
+        },
+        {
+          id: "r-plain",
+          path: "/settings/overview",
+          title: "概览",
+          groupId: "settings",
+          order: 5,
+        },
+      ],
+    },
+    {
+      id: "m-org",
+      name: "组织模块",
+      version: "1.0.0",
+      description: "",
+      kind: "core",
+      routes: [
+        {
+          id: "r-org",
+          path: "/settings/org",
+          title: "组织架构",
+          groupId: "settings",
+          section: secOrg,
+          order: 10,
+        },
+        {
+          id: "r-keys",
+          path: "/settings/api-keys",
+          title: "API 密钥",
+          groupId: "settings",
+          section: secSecurity,
+          order: 10,
+        },
+      ],
+    },
+  ]);
+
+  const tree = registry.getNavigationTree({ enabledModuleIds: new Set(["m-sec", "m-org"]) });
+  assert.equal(tree.length, 1);
+  assert.deepEqual(
+    tree[0]?.sections.map((section) => [
+      section.id,
+      section.title,
+      section.items.map((item) => item.path),
+    ]),
+    [
+      ["__default", null, ["/settings/overview"]],
+      ["org", "组织与品牌", ["/settings/org"]],
+      ["security", "集成与安全", ["/settings/api-keys", "/settings/audit"]],
+    ],
+  );
+  assert.deepEqual(
+    tree[0]?.items.map((item) => item.path),
+    ["/settings/overview", "/settings/org", "/settings/api-keys", "/settings/audit"],
+  );
+  assert.equal(registry.resolveRoute("/settings/audit")?.sectionTitle, "集成与安全");
+  assert.equal(registry.resolveRoute("/settings/overview")?.sectionTitle, undefined);
+});

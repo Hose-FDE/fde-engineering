@@ -3,6 +3,13 @@
 import { Bell, Building2, KeyRound, Network, ShieldCheck } from "lucide-react";
 import { defineFeatureModule } from "@/core/extensions/types";
 
+const ORG_BRAND_SECTION = { id: "org-brand", title: "组织与品牌", order: 10 } as const;
+const INTEGRATION_SECURITY_SECTION = {
+  id: "integration-security",
+  title: "集成与安全",
+  order: 20,
+} as const;
+
 export const settingsModule = defineFeatureModule({
   id: "feature-settings",
   name: "系统设置",
@@ -15,6 +22,7 @@ export const settingsModule = defineFeatureModule({
       path: "/settings/org",
       title: "组织架构",
       groupId: "settings",
+      section: ORG_BRAND_SECTION,
       order: 10,
       icon: Network,
     },
@@ -23,23 +31,17 @@ export const settingsModule = defineFeatureModule({
       path: "/settings/branding",
       title: "品牌设置",
       groupId: "settings",
+      section: ORG_BRAND_SECTION,
       order: 20,
       icon: Building2,
-    },
-    {
-      id: "settings-audit",
-      path: "/settings/audit",
-      title: "审计日志",
-      groupId: "settings",
-      order: 25,
-      icon: ShieldCheck,
     },
     {
       id: "settings-notifications",
       path: "/settings/notifications",
       title: "通知中心",
       groupId: "settings",
-      order: 28,
+      section: INTEGRATION_SECURITY_SECTION,
+      order: 10,
       icon: Bell,
     },
     {
@@ -47,8 +49,18 @@ export const settingsModule = defineFeatureModule({
       path: "/settings/api-keys",
       title: "API 密钥",
       groupId: "settings",
-      order: 29,
+      section: INTEGRATION_SECURITY_SECTION,
+      order: 20,
       icon: KeyRound,
+    },
+    {
+      id: "settings-audit",
+      path: "/settings/audit",
+      title: "审计日志",
+      groupId: "settings",
+      section: INTEGRATION_SECURITY_SECTION,
+      order: 30,
+      icon: ShieldCheck,
     },
   ],
 });
