@@ -292,7 +292,7 @@ export function NotificationsSettings() {
               data={isDemo ? initialDeliveryLogs : EMPTY_DELIVERY_LOGS}
               columns={deliveryColumns}
               getRowId={getDeliveryRowId}
-              storageKey="fde.ui.notification-delivery-columns.v1"
+              storageKey="cols-ntf"
               pageSize={10}
             />
           </div>

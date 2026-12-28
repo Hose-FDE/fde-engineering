@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "pnpm --filter @fde/starter dev",
     "build": "pnpm --filter @fde/starter build",
+    "build:demo-html": "node scripts/build-offline-demo.mjs",
     "start": "pnpm --filter @fde/starter start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

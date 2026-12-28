@@ -470,7 +470,7 @@ export function ReviewWorkbench() {
               data={visible}
               columns={columns}
               getRowId={getRowId}
-              storageKey="fde.ui.review-columns.v1"
+              storageKey="cols-rev"
               pagination={pagination}
               onPaginationChange={(next) =>
                 listUrl.update({ page: next.pageIndex + 1, pageSize: next.pageSize })

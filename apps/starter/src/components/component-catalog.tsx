@@ -58,6 +58,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@fde/ui/components/tab
 import { useToast } from "@fde/ui/components/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@fde/ui/components/tooltip";
 import type { FilterFieldDef, FilterRule } from "@fde/ui/lib/filter-rules";
+import { resolveOfflineAssetUrl } from "@/core/brand/brand-settings";
 import { formatAmount } from "@/features/reviews/domain";
 
 const options = [
@@ -734,7 +735,7 @@ export function ComponentCatalog() {
                 if (item.url) {
                   setPreviewFile({
                     name: item.name,
-                    url: item.url,
+                    url: resolveOfflineAssetUrl(item.url),
                     mimeType: item.mimeType,
                     sizeBytes: item.sizeBytes,
                   });

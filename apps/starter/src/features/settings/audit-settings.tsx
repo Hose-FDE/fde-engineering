@@ -261,7 +261,7 @@ export function AuditSettings() {
           data={visibleLogs}
           columns={columns}
           getRowId={getRowId}
-          storageKey="fde.ui.audit-columns.v1"
+          storageKey="cols-aud"
           pageSize={10}
           onClearFilters={() => setFilters(emptyAuditFilters)}
           toolbarLeading={

@@ -9,6 +9,7 @@ import {
   brandSettingsSchema,
   composeDocumentTitle,
   parseBrandSettings,
+  resolveOfflineAssetUrl,
 } from "./brand-settings";
 import type { BrandSettings } from "./brand-settings";
 
@@ -74,12 +75,13 @@ export function BrandHeadSync() {
 
   useEffect(() => {
     const targetTitle = composeDocumentTitle(brand.tabTitle);
+    const resolvedFavicon = resolveOfflineAssetUrl(brand.faviconUrl);
     const applyHead = () => {
       if (document.title !== targetTitle) {
         document.title = targetTitle;
       }
-      syncFaviconLink("icon", brand.faviconUrl);
-      syncFaviconLink("shortcut icon", brand.faviconUrl);
+      syncFaviconLink("icon", resolvedFavicon);
+      syncFaviconLink("shortcut icon", resolvedFavicon);
     };
 
     applyHead();
@@ -89,8 +91,8 @@ export function BrandHeadSync() {
         document.title = targetTitle;
       }
       const iconLink = document.head.querySelector<HTMLLinkElement>('link[rel="icon"]');
-      if (!iconLink || iconLink.getAttribute("href") !== brand.faviconUrl) {
-        syncFaviconLink("icon", brand.faviconUrl);
+      if (!iconLink || iconLink.getAttribute("href") !== resolvedFavicon) {
+        syncFaviconLink("icon", resolvedFavicon);
       }
     });
     observer.observe(document.head, { childList: true, subtree: true, characterData: true });

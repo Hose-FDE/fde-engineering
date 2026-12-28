@@ -793,7 +793,7 @@ export function OrgSettings() {
                 data={visibleMembers}
                 columns={memberColumns}
                 getRowId={getMemberRowId}
-                storageKey="fde.ui.org-members-columns.v1"
+                storageKey="cols-mem"
                 pageSize={10}
                 onClearFilters={() => {
                   setMemberSearch("");
@@ -833,7 +833,7 @@ export function OrgSettings() {
               data={positions}
               columns={positionColumns}
               getRowId={getPositionRowId}
-              storageKey="fde.ui.org-positions-columns.v1"
+              storageKey="cols-pos"
               pageSize={10}
             />
           </section>

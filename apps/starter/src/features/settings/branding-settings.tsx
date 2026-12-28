@@ -15,6 +15,7 @@ import {
   MAX_BRAND_IMAGE_BYTES,
   brandSettingsSchema,
   resolveBrandLogo,
+  resolveOfflineAssetUrl,
 } from "@/core/brand/brand-settings";
 import type { BrandSettings } from "@/core/brand/brand-settings";
 
@@ -129,7 +130,11 @@ function LogoUploadField({
           }
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={previewSrc} alt={`${label}预览`} className="size-full rounded object-cover" />
+          <img
+            src={resolveOfflineAssetUrl(previewSrc)}
+            alt={`${label}预览`}
+            className="size-full rounded object-cover"
+          />
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <input
@@ -336,7 +341,7 @@ export function BrandingSettings() {
               <div className="size-10 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={draft.faviconUrl}
+                  src={resolveOfflineAssetUrl(draft.faviconUrl)}
                   alt="标签页图标预览"
                   className="size-full object-cover"
                 />
@@ -502,7 +507,11 @@ export function BrandingSettings() {
                 <div className="inline-flex max-w-full items-center gap-2 rounded-t-md border border-b-0 bg-card px-3 py-1.5 text-xs">
                   <span className="size-4 shrink-0 overflow-hidden rounded-sm">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={draft.faviconUrl} alt="" className="size-full object-cover" />
+                    <img
+                      src={resolveOfflineAssetUrl(draft.faviconUrl)}
+                      alt=""
+                      className="size-full object-cover"
+                    />
                   </span>
                   <span className="truncate">{draft.tabTitle || "未命名标签页"}</span>
                 </div>
