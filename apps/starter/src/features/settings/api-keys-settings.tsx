@@ -251,7 +251,7 @@ export function ApiKeysSettings() {
           data={keys}
           columns={columns}
           getRowId={getRowId}
-          storageKey="fde.ui.system-api-keys.v1"
+          storageKey="cols-key"
           pageSize={10}
         />
       </section>

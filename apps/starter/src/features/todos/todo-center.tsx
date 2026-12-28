@@ -406,7 +406,7 @@ export function TodoCenter() {
           data={visibleTasks}
           columns={columns}
           getRowId={getRowId}
-          storageKey="fde.ui.todos-columns.v1"
+          storageKey="cols-tdo"
           pageSize={10}
           onClearFilters={() => {
             setSearch("");

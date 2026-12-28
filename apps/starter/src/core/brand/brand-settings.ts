@@ -4,6 +4,18 @@ export const BRAND_STORAGE_KEY = "fde.settings.brand.v1";
 export const MAX_BRAND_IMAGE_URL_LENGTH = 700_000;
 export const MAX_BRAND_IMAGE_BYTES = 512 * 1024;
 
+declare global {
+  interface Window {
+    __FDE_OFFLINE_ASSETS__?: Readonly<Record<string, string>>;
+  }
+}
+
+/** 在离线单文件预览中将站内静态资源路径映射为内联 data URL；Next.js 环境下原样返回。 */
+export function resolveOfflineAssetUrl(url: string): string {
+  if (typeof window === "undefined") return url;
+  return window.__FDE_OFFLINE_ASSETS__?.[url] ?? url;
+}
+
 export function isValidBrandImageUrl(raw: string): boolean {
   const value = raw.trim();
   if (!value || value.length > MAX_BRAND_IMAGE_URL_LENGTH) return false;
@@ -70,18 +82,18 @@ export function resolveBrandLogo(
   brand: BrandSettings,
   options: { isDark: boolean; collapsed: boolean },
 ): string {
+  let raw = brand.logoUrl;
   if (options.collapsed) {
     if (options.isDark) {
-      return (
-        brand.logoCollapsedDarkUrl || brand.logoCollapsedUrl || brand.logoDarkUrl || brand.logoUrl
-      );
+      raw =
+        brand.logoCollapsedDarkUrl || brand.logoCollapsedUrl || brand.logoDarkUrl || brand.logoUrl;
+    } else {
+      raw = brand.logoCollapsedUrl || brand.logoUrl;
     }
-    return brand.logoCollapsedUrl || brand.logoUrl;
+  } else if (options.isDark) {
+    raw = brand.logoDarkUrl || brand.logoUrl;
   }
-  if (options.isDark) {
-    return brand.logoDarkUrl || brand.logoUrl;
-  }
-  return brand.logoUrl;
+  return resolveOfflineAssetUrl(raw);
 }
 
 export function parseBrandSettings(raw: string): BrandSettings {

@@ -8,3 +8,5 @@ test-results
 pnpm-lock.yaml
 *.tsbuildinfo
 packages/ui/THIRD_PARTY_LICENSES.md
+docs/demo-preview.html
+docs/.nojekyll

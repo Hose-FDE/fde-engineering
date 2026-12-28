@@ -315,7 +315,7 @@ export const initialAuditLogs: AuditLogEntry[] = [
     ip: "172.16.40.88",
     requestId: "req_2b8f64a177",
     before: { accountStatus: "已停用" },
-    after: { accountStatus: "已停用", password: "masked_value_123", reason: "账号已停用" },
+    after: { accountStatus: "已停用", password: "******", reason: "账号已停用" },
   },
   {
     id: "AU-20261219-06",
