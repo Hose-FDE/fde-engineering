@@ -76,7 +76,7 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright" pnpm test:e2e
 
 E2E 会启动 `pnpm start`，须先构建；3100 端口应空闲。截图和失败报告保存在被忽略的 `test-results/`、`playwright-report/`。`pnpm start` 使用最近一次生产构建。
 
-单独检查：`pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm check:repo`。CI 使用锁文件安装并执行完整检查。第三方组件的许可证和来源记录见 `packages/ui/THIRD_PARTY_LICENSES.md` 与 `registry-sources.json`。
+单独检查：`pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`、`pnpm check:repo`、`pnpm check:scaffold`。CI 使用锁文件安装并执行完整检查。第三方组件的许可证和来源记录见 `packages/ui/THIRD_PARTY_LICENSES.md` 与 `registry-sources.json`。
 
 ## 阅读顺序
 
