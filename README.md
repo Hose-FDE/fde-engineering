@@ -2,11 +2,10 @@
 
 FDE 团队的工程规范、共享组件与可运行项目样板。首版已确定默认技术栈，以 GitHub 为协作基准；是否接入公司仓库，由具体项目决定。已有项目保留现状，按需渐进接入。
 
-## 一键预览原型（离线单文件 / GitHub Pages）
+## 一键预览原型（GitHub Pages / 本地离线单文件）
 
-- **离线直接打开**：在 GitHub 打开 [docs/demo-preview.html](docs/demo-preview.html) 点击右上角 `Download raw file` 下载到本地双击（或克隆仓库后直接用浏览器打开），零依赖、断网可用，完整包含审核记录、待办中心、组织架构、品牌设置、审计日志、通知中心、API 密钥、扩展与主题、组件目录、个人设置与初始化向导全部前端交互。
-- **GitHub Pages 在线一键访问**：仓库管理员在 `Settings → Pages` 将 Source 设为 `Deploy from a branch`（`main` 分支 `/docs` 目录）后，可直接通过 `https://hose-fde.github.io/fde-engineering/demo-preview.html` 一键在线打开。
-- **更新原型文件**：前端改动后执行 `pnpm build:demo-html` 重新打包单文件。
+- **在线一键访问（GitHub Pages）**：合入 `main` 后由 [pages.yml](.github/workflows/pages.yml) 自动构建并发布至 GitHub Pages（不再向仓库提交 1 MB 级构建产物），可直接访问 [https://hose-fde.github.io/fde-engineering/demo-preview.html](https://hose-fde.github.io/fde-engineering/demo-preview.html)（或根地址自动跳转），完整体验审核记录、待办中心、组织架构、品牌设置、审计日志、通知中心、API 密钥、扩展与主题、组件目录、个人设置与初始化向导全部前端交互。
+- **本地离线生成**：克隆仓库并安装依赖后执行 `pnpm build:demo-html`，产物输出至本地已忽略的 `docs/demo-preview.html`，双击即可断网打开（也可传 `--out <path>` 指定输出路径）。
 
 ## 本地启动
 
