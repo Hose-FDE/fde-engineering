@@ -31,6 +31,34 @@ export default defineConfig([
       ],
     },
   },
+  // @example:start
+  {
+    files: ["apps/starter/src/**/*.{ts,tsx}"],
+    ignores: [
+      "apps/starter/src/examples/**",
+      "apps/starter/src/app/reviews/**",
+      "apps/starter/src/app/todos/**",
+      "apps/starter/src/app/components/**",
+      "apps/starter/src/app/standards/**",
+      "apps/starter/src/offline/**",
+      "apps/starter/src/core/extensions/builtin-modules.ts",
+      "apps/starter/src/core/app-providers.tsx",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/examples", "@/examples/*", "**/examples/**"],
+              message: "底座核心与业务模块不得反向依赖示例目录 apps/starter/src/examples/。",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // @example:end
   globalIgnores([
     "**/node_modules/**",
     "**/.next/**",

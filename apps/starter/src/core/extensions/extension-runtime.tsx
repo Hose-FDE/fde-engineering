@@ -11,7 +11,7 @@ import {
   parseDisabledExtensionIds,
 } from "./registry";
 import type { NavigationGroup, RegisteredSlotItem } from "./registry";
-import type { FeatureModuleDefinition, SlotContextMap, SlotName } from "./types";
+import type { FeatureModuleDefinition, SlotContextMap, SlotMeta, SlotName } from "./types";
 
 type ResolvedNavTitle = {
   groupTitle: string;
@@ -26,6 +26,7 @@ type ExtensionContextValue = {
   setModuleEnabled: (moduleId: string, enabled: boolean) => void;
   resetExtensions: () => void;
   navigationTree: NavigationGroup[];
+  slotCatalog: readonly SlotMeta[];
   resolveRouteMeta: (pathname: string) => ResolvedNavTitle;
   getSlotItems: (slotName: SlotName) => RegisteredSlotItem[];
 };
@@ -40,6 +41,7 @@ export function ExtensionProvider({
   children: ReactNode;
 }) {
   const registry = useMemo(() => createExtensionRegistry(modules), [modules]);
+  const slotCatalog = useMemo(() => registry.getSlotCatalog(), [registry]);
   const defaultDisabled = useMemo(() => getDefaultDisabledIds(modules), [modules]);
   const [disabledIds, setDisabledIds] = useStoredValue<string[]>(
     DISABLED_EXTENSIONS_STORAGE_KEY,
@@ -113,6 +115,7 @@ export function ExtensionProvider({
         setModuleEnabled,
         resetExtensions,
         navigationTree,
+        slotCatalog,
         resolveRouteMeta,
         getSlotItems,
       }}

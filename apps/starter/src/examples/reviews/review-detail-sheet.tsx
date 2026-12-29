@@ -20,6 +20,7 @@ import { StatusPill } from "@fde/ui/components/status-pill";
 import { ExtensionSlot } from "@/core/extensions/extension-runtime";
 import { formatAmount, statuses } from "./domain";
 import type { Review, ReviewStatus } from "./domain";
+import "./slots";
 
 export function ReviewDetailSheet({
   record,

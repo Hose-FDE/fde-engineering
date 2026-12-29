@@ -59,7 +59,7 @@ import { useToast } from "@fde/ui/components/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@fde/ui/components/tooltip";
 import type { FilterFieldDef, FilterRule } from "@fde/ui/lib/filter-rules";
 import { resolveOfflineAssetUrl } from "@/core/brand/brand-settings";
-import { formatAmount } from "@/features/reviews/domain";
+import { formatAmount } from "@/examples/reviews/domain";
 
 const options = [
   { value: "lin", label: "林知远", group: "交付一组", keywords: "lin" },

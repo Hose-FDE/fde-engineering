@@ -1,4 +1,4 @@
-import { ComponentCatalog } from "@/components/component-catalog";
+import { ComponentCatalog } from "@/examples/catalog/component-catalog";
 
 export default function ComponentsPage() {
   return <ComponentCatalog />;

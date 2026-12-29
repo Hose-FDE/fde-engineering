@@ -26,13 +26,6 @@ import {
   SYSTEM_API_KEYS_STORAGE_KEY,
   initialSystemApiKeys,
 } from "@/features/settings/api-keys-domain";
-import { initialReviews } from "@/features/reviews/fixtures";
-import {
-  TODO_DELEGATIONS_STORAGE_KEY,
-  TODO_TASKS_STORAGE_KEY,
-  initialDelegationRules,
-  initialTodoTasks,
-} from "@/features/todos/todos-domain";
 import {
   SETUP_STATE_STORAGE_KEY,
   createDefaultSetupState,
@@ -42,7 +35,6 @@ import {
 import type { SeedMode, SetupInput, SetupState } from "./setup-config";
 
 const ENV_SEED_MODE: SeedMode = resolveSeedMode(process.env.NEXT_PUBLIC_SEED_MODE);
-const REVIEWS_STORAGE_KEY = "fde.demo.reviews.v1";
 
 type SetupContextValue = {
   envSeedMode: SeedMode;
@@ -60,7 +52,13 @@ function writeJson(key: string, value: unknown) {
   window.localStorage.setItem(key, JSON.stringify(value));
 }
 
-export function SetupProvider({ children }: { children: ReactNode }) {
+export function SetupProvider({
+  onApplySeed,
+  children,
+}: {
+  onApplySeed?: (mode: SeedMode) => void;
+  children: ReactNode;
+}) {
   const { brand, updateBrand } = useBrand();
   const { profile, updateProfile } = useCurrentUser();
   const defaultState = useMemo(() => createDefaultSetupState(ENV_SEED_MODE), []);
@@ -107,9 +105,6 @@ export function SetupProvider({ children }: { children: ReactNode }) {
             updatedAt: now,
           },
         ]);
-        writeJson(REVIEWS_STORAGE_KEY, []);
-        writeJson(TODO_TASKS_STORAGE_KEY, []);
-        writeJson(TODO_DELEGATIONS_STORAGE_KEY, []);
         writeJson(AUDIT_LOGS_STORAGE_KEY, []);
         writeJson(NOTIFICATIONS_STORAGE_KEY, []);
         writeJson(SYSTEM_API_KEYS_STORAGE_KEY, []);
@@ -127,15 +122,14 @@ export function SetupProvider({ children }: { children: ReactNode }) {
         writeJson(ORG_DEPTS_STORAGE_KEY, initialDepartments);
         writeJson(ORG_POSITIONS_STORAGE_KEY, initialPositions);
         writeJson(ORG_MEMBERS_STORAGE_KEY, initialOrgMembers);
-        writeJson(REVIEWS_STORAGE_KEY, initialReviews);
-        writeJson(TODO_TASKS_STORAGE_KEY, initialTodoTasks);
-        writeJson(TODO_DELEGATIONS_STORAGE_KEY, initialDelegationRules);
         writeJson(AUDIT_LOGS_STORAGE_KEY, initialAuditLogs);
         writeJson(NOTIFICATIONS_STORAGE_KEY, initialNotifications);
         writeJson(SYSTEM_API_KEYS_STORAGE_KEY, initialSystemApiKeys);
         writeJson(CHANNELS_STORAGE_KEY, initialChannels);
         writeJson(TEMPLATES_STORAGE_KEY, initialTemplates);
       }
+
+      onApplySeed?.(input.dataProfile);
 
       setSetupState({
         initialized: true,
@@ -144,7 +138,7 @@ export function SetupProvider({ children }: { children: ReactNode }) {
         rootDeptName: input.rootDeptName,
       });
     },
-    [brand, profile, updateBrand, updateProfile, setSetupState],
+    [brand, profile, updateBrand, updateProfile, onApplySeed, setSetupState],
   );
 
   const activeMode = setupState.mode;

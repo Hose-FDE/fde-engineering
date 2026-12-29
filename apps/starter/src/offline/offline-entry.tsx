@@ -2,20 +2,20 @@
 
 import { createRoot } from "react-dom/client";
 import NotFound from "@/app/not-found";
-import StandardsPage from "@/app/standards/page";
 import { AppShell } from "@/components/app-shell";
-import { ComponentCatalog } from "@/components/component-catalog";
 import { AppProviders } from "@/core/app-providers";
+import { ComponentCatalog } from "@/examples/catalog/component-catalog";
+import { StandardsView } from "@/examples/catalog/standards-view";
+import { ReviewWorkbench } from "@/examples/reviews/review-workbench";
+import { TodoCenter } from "@/examples/todos/todo-center";
 import { ExtensionsCenter } from "@/features/extensions/extensions-center";
 import { PersonalSettings } from "@/features/me/personal-settings";
-import { ReviewWorkbench } from "@/features/reviews/review-workbench";
 import { ApiKeysSettings } from "@/features/settings/api-keys-settings";
 import { AuditSettings } from "@/features/settings/audit-settings";
 import { BrandingSettings } from "@/features/settings/branding-settings";
 import { NotificationsSettings } from "@/features/settings/notifications-settings";
 import { OrgSettings } from "@/features/settings/org-settings";
 import { SetupWizard } from "@/features/setup/setup-wizard";
-import { TodoCenter } from "@/features/todos/todo-center";
 import { navigateOffline, usePathname } from "./offline-router";
 
 function installEmbeddedAssets(): void {
@@ -140,7 +140,7 @@ function OfflineRouteView() {
     case "/components":
       return <ComponentCatalog />;
     case "/standards":
-      return <StandardsPage />;
+      return <StandardsView />;
     case "/me":
       return <PersonalSettings />;
     case "/setup":

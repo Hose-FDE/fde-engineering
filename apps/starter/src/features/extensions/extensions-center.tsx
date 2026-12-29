@@ -9,12 +9,13 @@ import { PageHeader } from "@fde/ui/components/page-header";
 import { StatusPill } from "@fde/ui/components/status-pill";
 import { cn } from "@fde/ui/lib/utils";
 import { useExtensions } from "@/core/extensions/extension-runtime";
-import { SLOT_CATALOG } from "@/core/extensions/types";
+import type { SlotName } from "@/core/extensions/types";
 import { COLOR_MODES, DENSITY_MODES, THEME_PRESETS } from "@/core/theme/theme-presets";
 import { useAppTheme } from "@/core/theme/theme-provider";
 
 export function ExtensionsCenter() {
-  const { modules, isEnabled, setModuleEnabled, resetExtensions, getSlotItems } = useExtensions();
+  const { modules, slotCatalog, isEnabled, setModuleEnabled, resetExtensions, getSlotItems } =
+    useExtensions();
   const { colorMode, setColorMode, preset, setPreset, density, setDensity } = useAppTheme();
   const [notice, setNotice] = useState("");
 
@@ -137,8 +138,8 @@ export function ExtensionsCenter() {
           <p className="mt-1 text-xs text-muted-foreground">查看各业务位置当前生效的扩展功能。</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
-          {SLOT_CATALOG.map((slot) => {
-            const items = getSlotItems(slot.name);
+          {slotCatalog.map((slot) => {
+            const items = getSlotItems(slot.name as SlotName);
             return (
               <div key={slot.name} className="space-y-2 rounded-xl border bg-background/60 p-4">
                 <h3 className="text-sm font-semibold">{slot.label}</h3>

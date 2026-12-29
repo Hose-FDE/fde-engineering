@@ -1,4 +1,4 @@
-import { TodoCenter } from "@/features/todos/todo-center";
+import { TodoCenter } from "@/examples/todos/todo-center";
 
 export default function TodosPage() {
   return <TodoCenter />;

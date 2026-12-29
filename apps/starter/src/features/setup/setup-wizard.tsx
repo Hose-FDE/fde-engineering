@@ -22,6 +22,7 @@ import { useToast } from "@fde/ui/components/toast";
 import { cn } from "@fde/ui/lib/utils";
 import { useBrand } from "@/core/brand/brand-provider";
 import { resolveBrandLogo } from "@/core/brand/brand-settings";
+import { DEFAULT_HOME_PATH } from "@/core/navigation";
 import { setupInputSchema } from "@/core/setup/setup-config";
 import type { SeedMode } from "@/core/setup/setup-config";
 import { useSetup } from "@/core/setup/setup-provider";
@@ -114,7 +115,7 @@ export function SetupWizard() {
             : "已加载演示评估数据。",
         tone: "success",
       });
-      router.replace("/reviews");
+      router.replace(DEFAULT_HOME_PATH);
     } catch {
       setError("保存初始化配置失败，请检查浏览器存储权限后重试。");
     }
@@ -169,7 +170,7 @@ export function SetupWizard() {
 
           <div className="mt-6 flex justify-end">
             <Button asChild size="sm">
-              <Link href="/reviews">前往工作台</Link>
+              <Link href={DEFAULT_HOME_PATH}>前往工作台</Link>
             </Button>
           </div>
         </div>
@@ -408,7 +409,7 @@ export function SetupWizard() {
 
           <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
             <Button type="button" variant="ghost" size="sm" asChild>
-              <Link href="/reviews">返回工作台</Link>
+              <Link href={DEFAULT_HOME_PATH}>返回工作台</Link>
             </Button>
             <Button type="submit" size="sm">
               完成初始化并进入工作台

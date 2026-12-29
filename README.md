@@ -43,12 +43,12 @@ pnpm dev
 ```text
 apps/starter/                  # 可运行 Next.js 样板
   src/app/                     # 路由与页面薄层（含 /extensions、/settings/*）
-  src/components/              # 应用布局（一级/二级可收起侧栏）、组件演示与资源模块清单
-  src/core/                    # 主题预设、品牌配置、用户档案会话与模块/插槽注册内核
+  src/components/              # 应用布局（一级/二级可收起侧栏与设置中心外壳）
+  src/core/                    # 主题预设、品牌配置、用户档案会话、默认首页与模块/插槽注册内核
   src/server/                  # 环境变量校验、密文、上传/SSRF 安全、限流、API 信封与 Auth/Storage 契约
-  src/features/reviews/        # 业务类型、校验、数据、交互与审批/导出扩展
-  src/features/settings/       # 通讯录设置与品牌设置
+  src/features/settings/       # 组织架构、品牌、审计、通知与 API 密钥设置
   src/features/extensions/     # 扩展与主题控制台
+  src/examples/                # 可一键剥离的演示模块（reviews / todos / 组件目录 / 工程约定）
 packages/ui/                   # 独立于业务和 Next 的共享 UI 与通用业务区块
 configs/typescript/            # 严格类型配置
 deploy/                        # 多阶段非 root Dockerfile、Compose 与启动脚本模板

@@ -219,3 +219,25 @@ test("navigation sections merge by id, sort by order, and expose sectionTitle", 
   assert.equal(registry.resolveRoute("/settings/audit")?.sectionTitle, "集成与安全");
   assert.equal(registry.resolveRoute("/settings/overview")?.sectionTitle, undefined);
 });
+
+test("getSlotCatalog merges core slots and module slotDefinitions without duplicates", () => {
+  const registry = createExtensionRegistry([
+    {
+      id: "m-slots",
+      name: "插槽示例",
+      version: "1.0.0",
+      description: "",
+      kind: "core",
+      slotDefinitions: [
+        { name: "header.actions", label: "重复项应忽略", description: "dup" },
+        { name: "custom.panel", label: "自定义面板", description: "ext" },
+      ],
+    },
+  ]);
+  const catalog = registry.getSlotCatalog();
+  assert.deepEqual(
+    catalog.map((item) => item.name),
+    ["header.actions", "sidebar.footer", "custom.panel"],
+  );
+  assert.equal(catalog[0]?.label, "顶栏右侧动作区");
+});
