@@ -9,4 +9,7 @@
 5. 提交与 PR 标题遵循 Conventional Commits 并使用**简体中文描述**（允许 `feat`、`fix`、`docs`、`style`、`refactor`、`perf`、`test`、`build`、`ci`、`chore`、`revert`、`infra`），由 `.githooks/commit-msg` 自动校验。
 6. 多行说明先写入 `.drafts/*.md`，使用 `git commit -F` 与 `pnpm pr:create` 创建 PR，按模板填写「文档同步检查」等必填项。推荐一名非作者评审后 squash merge。
 
+<!-- @example:start -->
+
 完整流程见 [GitHub 协作与项目接入](docs/05-GitHub协作与项目接入.md)。不要在截图、Issue、日志中放入真实客户数据或凭据。
+<!-- @example:end -->
