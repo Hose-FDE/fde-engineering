@@ -25,6 +25,7 @@ pnpm dev
 
 - `clean` 模式下预置审核记录、组织成员（仅保留向导创建的管理员）、待办、审计日志、站内信与 API 密钥全部为空，并隐藏「重置数据」破坏性按钮。
 - 首次访问未初始化实例时自动跳转 `/setup` 初始化向导，可配置租户名称、浏览器标签页名称、根部门、管理员账号与数据模式，并调用 `/api/health?mode=ready` 检测运行环境；在纯净模式完成初始化后向导自动锁定。
+- **边界提示**：当前 `/setup` 与 `clean` 模式属于**前端原型态**，初始化状态与业务数据均保存在当前浏览器 `localStorage`（`adminPassword` 仅做表单校验、不落库）；换浏览器或清缓存会再次进入 `/setup`，正式生产使用前须接入服务端账号与数据库初始化接口。
 - `.env.example`、`deploy/Dockerfile` 与 `deploy/docker-compose.prod.yml` 已默认设为 `NEXT_PUBLIC_SEED_MODE=clean`。
 
 ## 首版包含
