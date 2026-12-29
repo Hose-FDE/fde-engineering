@@ -59,8 +59,16 @@ export function assertResourceOwner(principal: AuthenticatedPrincipal, ownerId: 
   }
 }
 
-/** Reject cookie-authenticated writes without a same-origin Origin header. */
-export function assertSameOriginWrite(request: Request): void {
+/**
+ * Reject cookie-authenticated writes without a same-origin Origin header.
+ * Behind TLS-terminating reverse proxies (Nginx / K8s Ingress), pass the
+ * configured `PUBLIC_BASE_URL` origin via `allowedOrigin` rather than
+ * blindly trusting forwarded Host/Proto headers.
+ */
+export function assertSameOriginWrite(
+  request: Request,
+  options?: { allowedOrigin?: string },
+): void {
   const method = request.method.toUpperCase();
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
 
@@ -74,7 +82,15 @@ export function assertSameOriginWrite(request: Request): void {
   } catch {
     throw new ApiError(403, "CSRF_REJECTED", "请求来源无效");
   }
-  if (parsedOrigin.origin !== new URL(request.url).origin) {
+  let expectedOrigin = new URL(request.url).origin;
+  if (options?.allowedOrigin) {
+    try {
+      expectedOrigin = new URL(options.allowedOrigin).origin;
+    } catch {
+      throw new ApiError(403, "CSRF_REJECTED", "请求来源无效");
+    }
+  }
+  if (parsedOrigin.origin !== expectedOrigin) {
     throw new ApiError(403, "CSRF_REJECTED", "请求来源无效");
   }
 }

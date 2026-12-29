@@ -122,6 +122,31 @@ test("same-origin write guard rejects missing or foreign Origin and allows safe 
       assertSameOriginWrite(new Request("https://app.example.com/api/reviews", { method: "POST" })),
     (error: unknown) => error instanceof ApiError && error.code === "CSRF_REJECTED",
   );
+  // Reverse proxy TLS termination: internal request.url is http://0.0.0.0:3100, Origin is public HTTPS.
+  assert.doesNotThrow(() =>
+    assertSameOriginWrite(
+      new Request("http://0.0.0.0:3100/api/reviews", {
+        method: "POST",
+        headers: { origin: "https://app.example.com" },
+      }),
+      { allowedOrigin: "https://app.example.com" },
+    ),
+  );
+  assert.throws(
+    () =>
+      assertSameOriginWrite(
+        new Request("http://0.0.0.0:3100/api/reviews", {
+          method: "POST",
+          headers: {
+            origin: "https://evil.example.com",
+            "x-forwarded-host": "evil.example.com",
+            "x-forwarded-proto": "https",
+          },
+        }),
+        { allowedOrigin: "https://app.example.com" },
+      ),
+    (error: unknown) => error instanceof ApiError && error.code === "CSRF_REJECTED",
+  );
 });
 
 test("session cookies are host-only, HttpOnly, SameSite Lax, and clearable", () => {

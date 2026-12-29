@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   assertAllowedExternalUrl,
+  assertResolvedPublicHost,
   assertSafeArchiveEntry,
   isPublicIpAddress,
 } from "./upload-security.ts";
@@ -22,6 +23,21 @@ test("assertAllowedExternalUrl enforces HTTPS and domain allowlist", () => {
   assert.throws(() => assertAllowedExternalUrl("http://open.feishu.cn/file", ["feishu.cn"]));
   assert.throws(() => assertAllowedExternalUrl("https://evil.example.com/file", ["feishu.cn"]));
   assert.throws(() => assertAllowedExternalUrl("https://127.0.0.1/secret", ["127.0.0.1"]));
+});
+
+test("assertResolvedPublicHost rejects any non-public or empty DNS result", async () => {
+  const publicRecords = await assertResolvedPublicHost("open.feishu.cn", async () => [
+    { address: "8.8.8.8", family: 4 },
+  ]);
+  assert.equal(publicRecords.length, 1);
+
+  await assert.rejects(() => assertResolvedPublicHost("empty.example.com", async () => []));
+  await assert.rejects(() =>
+    assertResolvedPublicHost("rebind.example.com", async () => [
+      { address: "8.8.8.8", family: 4 },
+      { address: "10.0.0.8", family: 4 },
+    ]),
+  );
 });
 
 test("assertSafeArchiveEntry blocks zip-slip and bomb thresholds", () => {
