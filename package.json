@@ -21,6 +21,7 @@
     "test:e2e": "playwright test",
     "test:e2e:install": "playwright install chromium",
     "check:repo": "node scripts/check-repository.mjs",
+    "check:scaffold": "node scripts/check-scaffold.mjs",
     "scaffold": "node scripts/scaffold.mjs",
     "verify": "pnpm check:repo && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "preinstall": "node scripts/check-package-manager.mjs",
