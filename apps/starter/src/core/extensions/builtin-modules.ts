@@ -1,16 +1,11 @@
 "use client";
 
-import { componentsModule, standardsModule } from "@/components/resources-modules";
 import { shellCoreModule } from "@/core/shell-extensions";
 import { extensionsCenterModule } from "@/features/extensions/module";
-import {
-  reviewApprovalExtension,
-  reviewCommentsExtension,
-  reviewExportExtension,
-  reviewsModule,
-} from "@/features/reviews/module";
 import { settingsModule } from "@/features/settings/module";
-import { todosModule } from "@/features/todos/module";
+// @example:start
+import { EXAMPLE_BUSINESS_MODULES, EXAMPLE_RESOURCE_MODULES } from "@/examples";
+// @example:end
 import type { FeatureModuleDefinition } from "./types";
 
 /**
@@ -19,13 +14,12 @@ import type { FeatureModuleDefinition } from "./types";
  */
 export const BUILTIN_MODULES: readonly FeatureModuleDefinition[] = [
   shellCoreModule,
-  reviewsModule,
-  todosModule,
-  reviewApprovalExtension,
-  reviewCommentsExtension,
-  reviewExportExtension,
+  // @example:start
+  ...EXAMPLE_BUSINESS_MODULES,
+  // @example:end
   settingsModule,
   extensionsCenterModule,
-  componentsModule,
-  standardsModule,
+  // @example:start
+  ...EXAMPLE_RESOURCE_MODULES,
+  // @example:end
 ];

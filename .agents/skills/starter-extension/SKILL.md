@@ -80,7 +80,7 @@ export const exampleModule = defineFeatureModule({
 
 - 路由、按钮和插槽可通过 `access: { resource, action }` 或 `<AccessGate>` 控制前端可见性。
 - 前端门禁仅改善体验；真实项目的认证、授权、数据范围隔离与审计必须在服务端强制执行。
-- 导出 CSV 等文本生成必须防公式注入（参考 `apps/starter/src/features/reviews/csv-export.ts`）。
+- 导出 CSV 等文本生成必须防公式注入（参考 `apps/starter/src/examples/reviews/csv-export.ts`）。
 
 ## 5. 验证命令
 

@@ -28,6 +28,7 @@ import { BrandHeadSync, BrandWatermark, useBrand } from "@/core/brand/brand-prov
 import { DEFAULT_BRAND_SETTINGS, resolveBrandLogo } from "@/core/brand/brand-settings";
 import { ExtensionSlot, useExtensions } from "@/core/extensions/extension-runtime";
 import type { NavGroupId } from "@/core/extensions/types";
+import { DEFAULT_HOME_PATH } from "@/core/navigation";
 import { useSetup } from "@/core/setup/setup-provider";
 import { useAppTheme } from "@/core/theme/theme-provider";
 import { SignInScreen, UserMenu } from "@/core/user/user-menu";
@@ -68,7 +69,7 @@ function TenantBrand({ collapsed }: { collapsed?: boolean }) {
     brand.tenantName === DEFAULT_BRAND_SETTINGS.tenantName ? "合思标识" : `${brand.tenantName}标识`;
   return (
     <Link
-      href="/reviews"
+      href={DEFAULT_HOME_PATH}
       aria-label={`${brand.tenantName} 首页`}
       className={cn("flex min-w-0 items-center gap-2.5", collapsed && "justify-center")}
     >

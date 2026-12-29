@@ -3,8 +3,22 @@ import type {
   FeatureModuleDefinition,
   NavGroupId,
   SlotContribution,
+  SlotMeta,
   SlotName,
 } from "./types";
+
+const CORE_SLOT_CATALOG: readonly SlotMeta[] = [
+  {
+    name: "header.actions",
+    label: "顶栏右侧动作区",
+    description: "挂载外观与主题控制或全局快捷操作",
+  },
+  {
+    name: "sidebar.footer",
+    label: "侧栏底部区域",
+    description: "挂载侧栏底部附加操作",
+  },
+];
 
 const ORDERED_GROUPS: readonly { id: NavGroupId; title: string; order: number }[] = [
   { id: "business", title: "业务管理", order: 10 },
@@ -112,10 +126,26 @@ export function createExtensionRegistry(modules: readonly FeatureModuleDefinitio
   }
 
   const groupTitleMap = new Map(ORDERED_GROUPS.map((group) => [group.id, group.title]));
+  const slotCatalogMap = new Map<string, SlotMeta>();
+  for (const meta of CORE_SLOT_CATALOG) {
+    slotCatalogMap.set(meta.name, meta);
+  }
+  for (const mod of modules) {
+    for (const meta of mod.slotDefinitions ?? []) {
+      if (!slotCatalogMap.has(meta.name)) {
+        slotCatalogMap.set(meta.name, meta);
+      }
+    }
+  }
+  const slotCatalog = [...slotCatalogMap.values()];
 
   return {
     getModules(): readonly FeatureModuleDefinition[] {
       return modules;
+    },
+
+    getSlotCatalog(): readonly SlotMeta[] {
+      return slotCatalog;
     },
 
     getRoutes(): readonly (AppRouteDefinition & { moduleId: string })[] {

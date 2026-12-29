@@ -5,6 +5,7 @@ import { defineFeatureModule, defineSlotContribution } from "@/core/extensions/t
 import { ReviewApprovalExtension } from "./approval-extension";
 import { ReviewCommentsExtension } from "./comments-extension";
 import { ReviewCsvExportButton } from "./export-extension";
+import { REVIEW_SLOT_DEFINITIONS } from "./slots";
 
 export const reviewsModule = defineFeatureModule({
   id: "feature-reviews",
@@ -12,6 +13,7 @@ export const reviewsModule = defineFeatureModule({
   version: "0.2.0",
   description: "审核记录查询、筛选、详情核对与编辑归档",
   kind: "core",
+  slotDefinitions: REVIEW_SLOT_DEFINITIONS,
   routes: [
     {
       id: "reviews",

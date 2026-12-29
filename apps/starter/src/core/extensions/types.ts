@@ -1,5 +1,4 @@
 import type { ComponentType, ReactNode } from "react";
-import type { Review, ReviewStatus } from "@/features/reviews/domain";
 
 export const NAV_GROUPS = [
   { id: "business", title: "业务管理", order: 10 },
@@ -8,50 +7,22 @@ export const NAV_GROUPS = [
 
 export type NavGroupId = (typeof NAV_GROUPS)[number]["id"];
 
-export type SlotContextMap = {
+/**
+ * 可通过 TypeScript module augmentation 在业务或示例模块中扩展的插槽上下文表。
+ * 底座核心只声明通用外壳插槽，不反向依赖具体业务类型。
+ */
+export interface SlotContextMap {
   "header.actions": Record<string, never>;
   "sidebar.footer": Record<string, never>;
-  "reviews.toolbar": {
-    records: Review[];
-    visibleRecords: Review[];
-    onNotice: (message: string) => void;
-  };
-  "reviews.detail.sections": {
-    record: Review;
-    onUpdateStatus: (record: Review, status: ReviewStatus, noteAppend?: string) => void;
-  };
-};
+}
 
 export type SlotName = keyof SlotContextMap;
 
 export type SlotMeta = {
-  name: SlotName;
+  name: string;
   label: string;
   description: string;
 };
-
-export const SLOT_CATALOG: readonly SlotMeta[] = [
-  {
-    name: "header.actions",
-    label: "顶栏右侧动作区",
-    description: "挂载外观与主题控制或全局快捷操作",
-  },
-  {
-    name: "sidebar.footer",
-    label: "侧栏底部区域",
-    description: "挂载侧栏底部附加操作",
-  },
-  {
-    name: "reviews.toolbar",
-    label: "审核列表工具栏",
-    description: "向审核工作台筛选区注入导出或批处理操作",
-  },
-  {
-    name: "reviews.detail.sections",
-    label: "审核详情扩展分区",
-    description: "向审核详情抽屉下方注入审批进度或附件面板",
-  },
-] as const;
 
 export type NavSectionMeta = {
   id: string;
@@ -88,6 +59,7 @@ export type FeatureModuleDefinition = {
   defaultEnabled?: boolean;
   skillPath?: string;
   routes?: readonly AppRouteDefinition[];
+  slotDefinitions?: readonly SlotMeta[];
   slots?: readonly SlotContribution[];
 };
 

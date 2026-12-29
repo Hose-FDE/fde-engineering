@@ -48,6 +48,7 @@ import { useListUrlState } from "@fde/ui/lib/use-list-url-state";
 import { useUrlOverlay } from "@fde/ui/lib/use-url-overlay";
 import { cn } from "@fde/ui/lib/utils";
 import { ExtensionSlot } from "@/core/extensions/extension-runtime";
+import "./slots";
 import { useSetup } from "@/core/setup/setup-provider";
 import { useAppTheme } from "@/core/theme/theme-provider";
 import { filterReviews, formatAmount, statuses } from "./domain";

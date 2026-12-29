@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { DEFAULT_HOME_PATH } from "@/core/navigation";
 
 export default function Home() {
-  redirect("/reviews");
+  redirect(DEFAULT_HOME_PATH);
 }
