@@ -291,7 +291,7 @@ export function SetupWizard() {
               </div>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              密码仅用于当前向导校验；接入真实服务端认证后将由后端安全哈希存储。
+              当前配置与密码仅在当前浏览器校验和保存，不写入服务端数据库；正式上线前需接入后端初始化接口。
             </p>
           </section>
 
