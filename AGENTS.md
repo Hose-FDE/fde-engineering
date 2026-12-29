@@ -4,7 +4,10 @@
 
 ## 技术与架构基线
 
+<!-- @example:start -->
+
 先读 [README](README.md) 与 [ADR / 规范文档](docs/03-首版决策与范围.md)、[工程与组件规范](docs/04-工程与组件规范.md)、[GitHub 协作与接入](docs/05-GitHub协作与项目接入.md)、[验收与演进](docs/06-首版验收与演进.md)。
+<!-- @example:end -->
 
 - 默认采用 Next.js、React、TypeScript（strict，禁止显式 `any`）、Tailwind CSS、shadcn/ui 与 TanStack Table v8；已有项目按需渐进接入。
 - 先检查 `packages/ui` 与现有特性模块，再新增组件；应用统一从 `@fde/ui` 引入基础控件与通用业务区块。
@@ -17,7 +20,13 @@
 
 - **生产级界面与文案克制规范**：[.agents/rules/ui-production-copy.md](.agents/rules/ui-production-copy.md)
 - **高密度工作台布局与空间利用规范**：[.agents/rules/ui-layout-density.md](.agents/rules/ui-layout-density.md)
+
+<!-- @example:start -->
+
 - **页面、扩展与主题架构决策（ADR-002）**：[docs/07-页面扩展与主题架构决策.md](docs/07-页面扩展与主题架构决策.md)
+
+<!-- @example:end -->
+
 - **Starter 模块与扩展开发 Skill**：[.agents/skills/starter-extension/SKILL.md](.agents/skills/starter-extension/SKILL.md)
 - **跨平台、Git Hooks、Worktree 隔离与包管理**：[.agents/rules/collaboration.md](.agents/rules/collaboration.md)
 - **文档同步要求**：[.agents/rules/documentation-sync.md](.agents/rules/documentation-sync.md)（每个 PR 必填「文档同步检查」）
