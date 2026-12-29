@@ -15,8 +15,13 @@ const webpackBundle = reqNext("./dist/compiled/webpack/bundle5.js")();
 const webpack = webpackBundle.webpack;
 
 const MAX_BYTES = 2 * 1024 * 1024;
-const OUT_HTML = path.join(root, "docs/demo-preview.html");
-const OUT_NOJEKYLL = path.join(root, "docs/.nojekyll");
+const outFlagIndex = process.argv.indexOf("--out");
+const rawOutPath =
+  outFlagIndex !== -1 && process.argv[outFlagIndex + 1]
+    ? process.argv[outFlagIndex + 1]
+    : "docs/demo-preview.html";
+const OUT_HTML = path.resolve(root, rawOutPath);
+const OUT_NOJEKYLL = path.join(path.dirname(OUT_HTML), ".nojekyll");
 
 function escapeClosingTag(content, tagName) {
   const pattern = new RegExp(`</${tagName}`, "gi");
@@ -244,8 +249,9 @@ async function main() {
     const kib = (bytes / 1024).toFixed(1);
     const cssKib = (Buffer.byteLength(css, "utf8") / 1024).toFixed(1);
     const jsKib = (Buffer.byteLength(js, "utf8") / 1024).toFixed(1);
+    const relativeOut = path.relative(root, OUT_HTML).replaceAll("\\", "/");
     process.stdout.write(
-      `[build-demo-html] OK: docs/demo-preview.html (${kib} KiB; css=${cssKib} KiB, js=${jsKib} KiB)\n`,
+      `[build-demo-html] OK: ${relativeOut} (${kib} KiB; css=${cssKib} KiB, js=${jsKib} KiB)\n`,
     );
   } finally {
     rmSync(tempDir, { recursive: true, force: true });

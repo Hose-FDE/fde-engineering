@@ -10,3 +10,4 @@ pnpm-lock.yaml
 packages/ui/THIRD_PARTY_LICENSES.md
 docs/demo-preview.html
 docs/.nojekyll
+.pages-dist
