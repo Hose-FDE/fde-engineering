@@ -53,7 +53,11 @@ export function isPublicIpAddress(address: string): boolean {
   return false;
 }
 
-/** 校验外部附件/回调 URL 是否为 HTTPS、在域名白名单内且非直连私有 IP。 */
+/**
+ * 校验外部附件/回调 URL 是否为 HTTPS、在域名白名单内且非直连私有 IP。
+ * 注意：本函数仅做静态 URL 与字面量 IP 预检，不防范域名解析到内网、DNS rebinding
+ * 或 3xx 重定向绕过；发起真实出站请求前须配合 `assertResolvedPublicHost` 并禁用自动重定向（或逐跳复验）。
+ */
 export function assertAllowedExternalUrl(rawUrl: string, allowedSuffixes: readonly string[]): URL {
   let parsed: URL;
   try {
@@ -76,6 +80,29 @@ export function assertAllowedExternalUrl(rawUrl: string, allowedSuffixes: readon
     throw new Error(`External host is not allowlisted: ${host}`);
   }
   return parsed;
+}
+
+export type HostLookupResult = { address: string; family: number };
+export type HostLookupFn = (hostname: string) => Promise<HostLookupResult[]>;
+
+/**
+ * 解析目标域名并确认全部返回 IP 均为公网可路由地址。
+ * 可注入自定义 lookup 以便在单元测试中使用受控 DNS 替身。
+ */
+export async function assertResolvedPublicHost(
+  hostname: string,
+  lookup: HostLookupFn,
+): Promise<HostLookupResult[]> {
+  const results = await lookup(hostname);
+  if (results.length === 0) {
+    throw new Error(`DNS lookup returned no addresses for host: ${hostname}`);
+  }
+  for (const entry of results) {
+    if (!isPublicIpAddress(entry.address)) {
+      throw new Error(`Blocked DNS resolution to non-public IP ${entry.address} for ${hostname}`);
+    }
+  }
+  return results;
 }
 
 /** 防护 Zip-Slip 路径穿越、条目超限与压缩炸弹。 */

@@ -24,3 +24,25 @@ test("createRateLimiter allows within window, blocks excess, and resets after ex
   const afterWindow = limiter.check("ip:1");
   assert.equal(afterWindow.allowed, true);
 });
+
+test("createRateLimiter prunes expired keys and enforces maxKeys bound", () => {
+  let clock = 1000;
+  const limiter = createRateLimiter({
+    limit: 2,
+    windowMs: 5_000,
+    maxKeys: 3,
+    now: () => clock,
+  });
+
+  limiter.check("k1");
+  limiter.check("k2");
+  limiter.check("k3");
+  assert.equal(limiter.size(), 3);
+
+  limiter.check("k4");
+  assert.equal(limiter.size(), 3);
+
+  clock += 6_000;
+  limiter.check("fresh");
+  assert.equal(limiter.size(), 1);
+});
