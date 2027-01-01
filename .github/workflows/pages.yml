@@ -48,7 +48,7 @@ jobs:
           pnpm build:demo-html --out .pages-dist/demo-preview.html
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./demo-preview.html"><title>合思企业工作台</title><a href="./demo-preview.html">打开在线原型</a>\n' > .pages-dist/index.html
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: .pages-dist
 
